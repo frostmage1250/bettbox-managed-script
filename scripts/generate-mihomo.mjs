@@ -327,24 +327,46 @@ function createDomainPatterns() {
   };
 }
 
-function createNodeDomainSet(proxies) {
+function hostsDomainTarget(mapping, domain) {
+  let target = '';
+  let current = domain;
+  for (let i = 0; i < 8; i++) {
+    const value = mapping.find(current);
+    if (!value) return target;
+    if (isIpAddress(value)) return '';
+    target = value;
+    current = value;
+  }
+  return '';
+}
+
+function createNodeDomainSet(proxies, hosts) {
   const order = [];
   const exact = new Set();
   const suffixes = new Set();
   const proper = new Set();
-  for (const proxy of mapItems(proxies)) {
-    const server = stringValue(proxy.server).toLowerCase();
-    if (!server || isIpAddress(server) || exact.has(server)) continue;
-    exact.add(server);
-    order.push(server);
-    suffixes.add(server);
-    for (let rest = server; ; ) {
+  const add = (domain) => {
+    if (!domain || isIpAddress(domain) || exact.has(domain)) return;
+    exact.add(domain);
+    order.push(domain);
+    suffixes.add(domain);
+    for (let rest = domain; ; ) {
       const idx = rest.indexOf('.');
       if (idx < 0) break;
       rest = rest.slice(idx + 1);
       suffixes.add(rest);
       proper.add(rest);
     }
+  };
+  const mapping = createDomainPatterns();
+  for (const [key, value] of Object.entries(mapValue(hosts) || {})) {
+    const target = policyValues(value).find(Boolean) || '';
+    if (target) mapping.add(key, target.toLowerCase());
+  }
+  for (const proxy of mapItems(proxies)) {
+    const server = stringValue(proxy.server).toLowerCase();
+    add(server);
+    add(hostsDomainTarget(mapping, server));
   }
   const matches = (rawPattern) => {
     const p = String(rawPattern).trim().toLowerCase();
@@ -361,7 +383,7 @@ function deriveNodeDns(dns, hosts, proxies) {
   const dnsMap = mapValue(dns) || {};
   const hostsMap = mapValue(hosts) || mapValue(dnsMap.hosts) || {};
   const isListen = createListenMatcher(dnsMap.listen);
-  const domains = createNodeDomainSet(proxies);
+  const domains = createNodeDomainSet(proxies, hostsMap);
 
   const privateDns = [];
   const seenDns = new Set();

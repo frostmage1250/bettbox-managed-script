@@ -48,6 +48,230 @@ const bettboxRuleDeps = [
 ];
 // ===== 面板内容结束 =====
 
+// ===== 远程脚本私有 DNS / hosts 兜底（Bettbox v1.20.4 仅给内置托管模式注入 x-node-dns）=====
+// 当 config['x-node-dns'] 缺失时，按 Bettbox core/node_dns.go 逻辑从原始订阅提取；上游放开注入后自动优先用上游值。
+function deriveNodeDnsFallback(config) {
+  const dnsMap = config?.dns && typeof config.dns === 'object' ? config.dns : {};
+  const hostsMap =
+    (config?.hosts && typeof config.hosts === 'object' ? config.hosts : null) ||
+    (dnsMap.hosts && typeof dnsMap.hosts === 'object' ? dnsMap.hosts : {});
+  const proxies = Array.isArray(config?.proxies) ? config.proxies : [];
+  if (!Object.keys(dnsMap).length && !Object.keys(hostsMap).length) return {};
+
+  const publicDns = [
+    '223.5.5.5', '223.6.6.6', '2400:3200::1', '2400:3200:baba::1', 'alidns',
+    '119.29.29.29', '119.28.28.28', '182.254.116.116', '182.254.118.118', '1.12.12.12', '120.53.53.53',
+    '2402:4e00::', '2402:4e00:1::', 'doh.pub', 'dot.pub', 'dns.pub', 'dnspod',
+    '114.114.114.114', '114.114.115.115', '114.114.114.119', '114.114.115.119', '114.114.114.110', '114.114.115.110',
+    '180.76.76.76', '2400:da00::6666', 'dns.baidu', '1.2.4.8', '210.2.4.8', '2001:dc7:1000::1', 'cnnic',
+    '101.226.4.6', '218.30.118.6', '123.125.81.6', '140.207.198.6', '2400:8800:1::6', '2400:8800:2::6', 'doh.360', 'dot.360', 'dns.360',
+    '180.184.1.1', '180.184.2.2', '117.50.11.11', '117.50.22.22', '52.80.66.66', '117.50.10.10', '52.80.52.52', '117.50.60.30', '52.80.60.30',
+    '2400:7fc0:849e:200::4', '2404:c2c0:85d8:901::4', '2400:7fc0:849e:200::8', '2404:c2c0:85d8:901::8', 'onedns.net',
+    '101.6.6.6', '2001:da8::666', '2402:f000:1:416:101:6:6:6', 'tuna.tsinghua',
+    '101.101.101.101', '101.102.103.104', '2001:de4::101', '2001:de4::102', 'twnic', '240c::6666', '240c::6644',
+    '202.141.162.123', '202.141.178.13',
+    '1.1.1.1', '1.0.0.1', '1.1.1.2', '1.0.0.2', '1.1.1.3', '1.0.0.3',
+    '2606:4700:4700::1111', '2606:4700:4700::1001', '2606:4700:4700::1112', '2606:4700:4700::1002', '2606:4700:4700::1113', '2606:4700:4700::1003',
+    'dns.cloudflare', 'cloudflare-dns', 'one.one.one.one',
+    '8.8.8.8', '8.8.4.4', '2001:4860:4860::8888', '2001:4860:4860::8844', '2001:4860:4860::6464', '2001:4860:4860::64', 'dns.google',
+    '9.9.9.9', '9.9.9.10', '9.9.9.11', '149.112.112.112', '149.112.112.9', '149.112.112.10', '149.112.112.11',
+    '2620:fe::fe', '2620:fe::9', '2620:fe::fe:9', '2620:fe::10', '2620:fe::fe:10', '2620:fe::11', '2620:fe::fe:11', 'quad9',
+    '208.67.222.222', '208.67.220.220', '208.67.222.123', '208.67.220.123',
+    '2620:119:35::35', '2620:119:53::53', '2620:119:35::123', '2620:119:53::123', '2620:119:fc::2', '2620:119:fc::3', '2620:119:fc::4', 'opendns',
+    '94.140.14.14', '94.140.15.15', '94.140.14.15', '94.140.15.16', '94.140.14.140', '94.140.14.141',
+    '2a10:50c0::ad1:ff', '2a10:50c0::ad2:ff', '2a10:50c0::bad1:ff', '2a10:50c0::bad2:ff', '2a10:50c0::1:ff', '2a10:50c0::2:ff', 'adguard',
+    '76.76.2.0', '76.76.10.0', '76.76.2.11', '2606:1a40::', '2606:1a40:1::', '2606:1a40::11', 'controld', '76.76.19.19', '76.223.122.150',
+    '185.228.168.9', '185.228.169.9', '185.228.168.10', '185.228.169.11', '185.228.168.168', '185.228.169.168',
+    '2a0d:2a00:1::2', '2a0d:2a00:2::2', '2a0d:2a00:1::', '2a0d:2a00:2::', '2a0d:2a00:1::1', '2a0d:2a00:2::1', 'cleanbrowsing',
+    '77.88.8.8', '77.88.8.1', '77.88.8.88', '77.88.8.2', '77.88.8.7', '77.88.8.3',
+    '2a02:6b8::feed:0ff', '2a02:6b8:0:1::feed:0ff', '2a02:6b8::feed:bad', '2a02:6b8:0:1::feed:bad', '2a02:6b8::feed:a11', '2a02:6b8:0:1::feed:a11', 'yandex',
+    '156.154.70.1', '156.154.71.1', '156.154.70.2', '156.154.71.2', '2610:a1:1018::1', '2610:a1:1019::1',
+    '194.242.2.2', '194.242.2.3', '194.242.2.4', '194.242.2.5', '194.242.2.6', '194.242.2.9',
+    '2a07:e340::2', '2a07:e340::3', '2a07:e340::4', '2a07:e340::5', '2a07:e340::6', '2a07:e340::9', 'mullvad',
+    '74.82.42.42', '2001:470:20::2', '185.222.222.222', '45.11.45.11', '2a09::', '2a11::', 'dns.sb', 'nextdns', 'dns.apple',
+  ];
+  const isIp = (s) => /^\d{1,3}(\.\d{1,3}){3}$/.test(s) || s.includes(':');
+  const normIp = (ip) => {
+    if (!ip.includes(':')) return ip;
+    const h = ip.toLowerCase().split('::');
+    if (h.length > 2) return ip;
+    const a = h[0] ? h[0].split(':') : [], b = h[1] ? h[1].split(':') : [];
+    const fill = 8 - a.length - b.length;
+    if (h.length === 2 ? fill < 1 : fill !== 0) return ip;
+    const g = [...a, ...Array(h.length === 2 ? fill : 0).fill('0'), ...b];
+    if (!g.every((x) => /^[0-9a-f]{1,4}$/.test(x))) return ip;
+    const p = g.map((x) => parseInt(x, 16).toString(16));
+    let bi = -1, bl = 1;
+    for (let i = 0; i < 8; ) {
+      if (p[i] !== '0') { i++; continue; }
+      let j = i;
+      while (j < 8 && p[j] === '0') j++;
+      if (j - i > bl) { bi = i; bl = j - i; }
+      i = j;
+    }
+    return bi < 0 ? p.join(':') : `${p.slice(0, bi).join(':')}::${p.slice(bi + bl).join(':')}`;
+  };
+  const pubIps = new Set(publicDns.filter(isIp).map(normIp));
+  const pubKws = publicDns.filter((x) => !isIp(x));
+  const vals = (v) => (v == null ? [] : Array.isArray(v) ? v.filter((x) => x != null).map(String) : [String(v)]);
+  const stripSuffix = (s) => {
+    const str = String(s).trim(), i = str.indexOf('#');
+    if (i < 0) return str;
+    const pre = str.slice(0, i).trim(), suf = str.slice(i + 1).trim().toLowerCase();
+    return suf.includes('direct') || suf.includes('直连') ? `${pre}#DIRECT` : pre;
+  };
+  const isPub = (s) => {
+    const v = String(s).trim().toLowerCase();
+    if (v === 'system' || v.startsWith('system://') || v.startsWith('dhcp://') || v.startsWith('rcode://')) return true;
+    let host = v.replace(/^[a-z][a-z0-9+.-]*:\/\//, '').split(/[/?#]/)[0];
+    host = host.slice(host.lastIndexOf('@') + 1);
+    if (host.startsWith('[')) { const e = host.indexOf(']'); if (e > 0) host = host.slice(1, e); }
+    else if ((host.match(/:/g) || []).length <= 1) host = host.split(':')[0];
+    return pubIps.has(normIp(host)) || pubKws.some((k) => host.includes(k));
+  };
+  const isLoop = (h) => h === '127.0.0.1' || h === '::1' || h === 'localhost';
+  const lm = String(dnsMap.listen || '').trim().toLowerCase().match(/^(?:\[([^\]]*)\]|([^:]*)):(\d+)$/);
+  const isListen = !lm ? () => false : (s) => {
+    const lh = normIp(lm[1] || lm[2] || ''), lp = lm[3], any = !lh || lh === '0.0.0.0' || lh === '::' || isLoop(lh);
+    const m = String(s).trim().toLowerCase().split('#')[0].trim()
+      .match(/^(?:(?:udp|tcp):\/\/)?(?:[^/?#@]*@)?(?:\[([^\]]*)\]|([^:/?#]+))(?::(\d+))?(?:[/?]|$)/);
+    if (!m || (m[3] || '53') !== lp) return false;
+    const h = normIp(m[1] || m[2] || '');
+    return h === lh || (isLoop(h) && any);
+  };
+  const spec = (p) => (p.startsWith('+.') ? 2 : p.startsWith('.') ? 1 : p.includes('*') ? 0 : 3);
+  const matchWild = (pp, dp) => pp.length === dp.length && pp.every((x, i) => x === '*' || x === dp[i]);
+  const makePatterns = () => {
+    const exact = new Map(), plus = new Map(), dot = new Map(), wild = [];
+    return {
+      add(p, t) {
+        p = p.trim().toLowerCase();
+        const s = spec(p);
+        if (s === 3) { if (!exact.has(p)) exact.set(p, t); }
+        else if (s === 2) { const k = p.slice(2); if (!plus.has(k)) plus.set(k, t); }
+        else if (s === 1) { const k = p.slice(1); if (!dot.has(k)) dot.set(k, t); }
+        else wild.push({ pp: p.split('.'), t });
+      },
+      find(d) {
+        if (exact.has(d)) return exact.get(d);
+        if (plus.has(d)) return plus.get(d);
+        for (let r = d, i; (i = r.indexOf('.')) >= 0; ) {
+          r = r.slice(i + 1);
+          if (plus.has(r)) return plus.get(r);
+          if (dot.has(r)) return dot.get(r);
+        }
+        const dp = d.split('.');
+        return wild.find((w) => matchWild(w.pp, dp))?.t ?? null;
+      },
+    };
+  };
+  const hostMap = makePatterns();
+  for (const [k, v] of Object.entries(hostsMap)) {
+    const t = vals(v).find(Boolean);
+    if (t) hostMap.add(k, t.toLowerCase());
+  }
+  const order = [], exact = new Set(), suffixes = new Set(), proper = new Set();
+  const addDomain = (d) => {
+    if (!d || isIp(d) || exact.has(d)) return;
+    exact.add(d); order.push(d); suffixes.add(d);
+    for (let r = d, i; (i = r.indexOf('.')) >= 0; ) { r = r.slice(i + 1); suffixes.add(r); proper.add(r); }
+  };
+  for (const p of proxies) {
+    if (!p || typeof p.server !== 'string') continue;
+    const d = p.server.trim().toLowerCase();
+    addDomain(d);
+    let cur = d, target = '';
+    for (let i = 0; i < 8; i++) {
+      const nxt = hostMap.find(cur);
+      if (!nxt) break;
+      if (isIp(nxt)) { target = ''; break; }
+      target = cur = nxt;
+    }
+    addDomain(target);
+  }
+  const matches = (raw) => {
+    const p = String(raw).trim().toLowerCase();
+    if (p.startsWith('+.')) return suffixes.has(p.slice(2));
+    if (p.startsWith('.')) return proper.has(p.slice(1));
+    if (!p.includes('*')) return exact.has(p);
+    const pp = p.split('.');
+    return order.some((d) => matchWild(pp, d.split('.')));
+  };
+  const privateDns = [], seenDns = new Set();
+  for (const raw of [...vals(dnsMap.nameserver), ...vals(dnsMap['proxy-server-nameserver'])]) {
+    const s = stripSuffix(raw);
+    if (!s || seenDns.has(s) || isPub(s) || isListen(s)) continue;
+    seenDns.add(s); privateDns.push(s);
+  }
+  const merged = new Map(), explicit = new Set();
+  for (const [obj, isPsnp] of [[dnsMap['nameserver-policy'], false], [dnsMap['proxy-server-nameserver-policy'], true]]) {
+    if (!obj || typeof obj !== 'object') continue;
+    for (const [rk, v] of Object.entries(obj)) {
+      for (const part of rk.split(',')) {
+        const p = part.trim().toLowerCase();
+        if (!p) continue;
+        merged.set(p, v);
+        if (isPsnp && !p.includes(':')) explicit.add(p); else explicit.delete(p);
+      }
+    }
+  }
+  const policy = {}, assigned = new Map(), covered = makePatterns();
+  for (const [p, rv] of merged.entries()) {
+    if (rv == null || (!explicit.has(p) && !matches(p))) continue;
+    const v = typeof rv === 'string'
+      ? ((s) => (s && !isListen(s) ? s : null))(stripSuffix(rv))
+      : ((a) => (a.length ? a : null))(vals(rv).map(stripSuffix).filter((s) => s && !isListen(s)));
+    if (!v) continue;
+    if (spec(p) === 3) { assigned.set(p, v); continue; }
+    covered.add(p, p); policy[p] = v;
+  }
+  for (const d of order) {
+    if (!assigned.has(d) && covered.find(d) === null && privateDns.length) assigned.set(d, privateDns);
+  }
+  const pKey = (v) => vals(v).slice().sort().join('\n');
+  const groups = new Map();
+  for (const d of order) {
+    const parts = d.split('.');
+    if (parts.length < 3) continue;
+    const suf = parts.slice(-2).join('.');
+    const item = groups.get(suf) || { domains: [], key: '', mixed: false, total: 0 };
+    groups.set(suf, item); item.total++;
+    if (!assigned.has(d)) { item.mixed = true; continue; }
+    const k = pKey(assigned.get(d));
+    if (item.domains.length && k !== item.key) item.mixed = true;
+    item.key = k; item.domains.push(d);
+  }
+  for (const [suf, item] of groups.entries()) {
+    if (item.mixed || item.domains.length < 2 || item.total !== item.domains.length) continue;
+    if (assigned.has(suf)) { if (pKey(assigned.get(suf)) !== item.key) continue; }
+    else if (exact.has(suf)) continue;
+    if (`+.${suf}` in policy || `.${suf}` in policy) continue;
+    assigned.set(`+.${suf}`, assigned.get(item.domains[0]));
+    assigned.delete(suf);
+    for (const d of item.domains) assigned.delete(d);
+  }
+  for (const k of [...assigned.keys()].sort()) policy[k] = assigned.get(k);
+  const fakeIpFilter = vals(dnsMap['fake-ip-filter']).filter((p) => !/^(?:rule-set|geosite):/i.test(p.trim()) && matches(p));
+  const outHosts = {}, pats = makePatterns(), pending = [];
+  for (const k of Object.keys(hostsMap).sort()) {
+    const v = vals(hostsMap[k]).find(Boolean);
+    if (!v) continue;
+    pats.add(k, k);
+    if (matches(k)) { outHosts[k] = hostsMap[k]; pending.push(v); }
+  }
+  while (pending.length) {
+    const t = pending.pop().toLowerCase();
+    if (isIp(t)) continue;
+    const k = pats.find(t);
+    if (!k || k in outHosts) continue;
+    outHosts[k] = hostsMap[k];
+    const nv = vals(hostsMap[k]).find(Boolean);
+    if (nv) pending.push(nv);
+  }
+  return { 'proxy-server-nameserver-policy': policy, 'fake-ip-filter': fakeIpFilter, hosts: outHosts };
+}
+// ===== 兜底结束 =====
+
 const ruleOptionsEnable = {
   '手动选择': true,
   '自动选择': false,
@@ -996,7 +1220,7 @@ const snifferConfig = {
 function buildDnsAndHostsConfig(config, dnsPolicies) {
   const minimalModeEnabled = ruleOptionsEnable.极简国内外分流模式;
 
-  const nodeDns = config['x-node-dns'] || {};
+  const nodeDns = config['x-node-dns'] || deriveNodeDnsFallback(config);
   const proxyServerPolicy = nodeDns['proxy-server-nameserver-policy'] || {};
 
   const nameserverPolicy = { '*': 'system', 'rule-set:private': 'system', 'rule-set:douyin': undefined };
