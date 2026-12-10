@@ -1,0 +1,14 @@
+[
+  {
+    "name": "机场A",
+    "url": "https://example.com/api/v1/client/subscribe?token=REPLACE_ME",
+    "ua": "clash.meta",
+    "interval": 43200
+  },
+  {
+    "name": "机场B",
+    "url": "https://example2.com/api/v1/client/subscribe?token=REPLACE_ME",
+    "ua": "clash.meta",
+    "interval": 43200
+  }
+]

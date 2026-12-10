@@ -33,6 +33,46 @@ GitHub Actions 每 3 小时运行一次 [`scripts/sync.sh`](scripts/sync.sh)，�
 2. 把最新的上游原版保存为 `upstream/managed.js`。
 3. 一起提交。
 
+## 本地生成标准 Mihomo YAML（`proxy-providers` 版）
+
+彻底弃用 Sub-Store，直接在本机用单脚本生成标准的 Mihomo YAML，既可在 iOS Clash / Bettbox 中**独立更新各个机场并查看剩余流量**，又能自动合并各机场的**私有 DNS（`proxy-server-nameserver-policy`、`fake-ip-filter`）与 `hosts`**。
+
+### 1. 准备机场清单（仅保存在本机，绝不入库）
+
+在仓库目录之外创建 `C:\Users\<你的用户名>\.config\mihomo\airports.json`（格式参考 [`airports.example.json`](airports.example.json)）：
+
+```json
+[
+  {
+    "name": "机场A",
+    "url": "https://example.com/api/v1/client/subscribe?token=你的token",
+    "ua": "clash.meta"
+  },
+  {
+    "name": "机场B",
+    "url": "https://example2.com/api/v1/client/subscribe?token=你的token"
+  }
+]
+```
+
+> 可选字段：`interval`（更新间隔秒数，默认 `43200`）、`prefix`（节点名前缀，默认 `"[机场名] "`）、`excludeFilter`（信息节点过滤正则）、`proxy`（拉取该订阅使用的策略组）、`enabled`（设为 `false` 临时禁用）。
+
+### 2. 运行生成
+
+```powershell
+.\generate.cmd
+```
+
+脚本会自动完成：
+1. 并发拉取各机场原订阅，提取私有 DNS 与 `hosts` 写入 `x-node-dns`（不写死节点）；
+2. 拉取仓库最新 `managed.js`（加 `--local` 可直接使用本地版本）；
+3. 输出标准配置到 `C:\Users\<你的用户名>\.config\mihomo\mihomo.yaml`，直接导入 iOS Clash / Bettbox 即可。
+
+常用参数：
+- `.\generate.cmd --local`：直接使用本地 `managed.js`
+- `.\generate.cmd -a <路径> -o <输出路径>`：自定义输入/输出路径
+- 如部分机场需走代理拉取，运行前设置环境变量 `HTTPS_PROXY=http://127.0.0.1:7890`（脚本已开启 `NODE_USE_ENV_PROXY=1`）
+
 ## 许可
 
 上游项目以 GPL-3.0 发布，本仓库的修改版同样遵循 [GPL-3.0](LICENSE)。

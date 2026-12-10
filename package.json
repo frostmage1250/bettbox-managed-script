@@ -1,0 +1,12 @@
+{
+  "name": "bettbox-managed-script",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "node scripts/generate-mihomo.mjs",
+    "generate:local": "node scripts/generate-mihomo.mjs --local"
+  },
+  "dependencies": {
+    "yaml": "^2.7.0"
+  }
+}

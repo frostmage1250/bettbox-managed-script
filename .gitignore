@@ -1,0 +1,5 @@
+node_modules/
+airports.json
+*.local.json
+dist/mihomo.yaml
+dist/*.local.yaml
