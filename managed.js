@@ -36,6 +36,12 @@ const bettboxRoutes = [
 ];
 const bettboxRegions = ['香港', '日本', '美国', '新加坡', '台湾', '家宽'];
 const bettboxCustomRegions = [{ name: '家宽', regex: '家宽' }];
+const bettboxOrder = [
+  '手动选择', '自动选择', 'Claude', 'AI', 'YouTube', 'Google', 'Telegram', 'GitHub', 'Microsoft',
+  'Apple', 'AppleTV', 'ApplePodcasts', 'Steam', 'TikTok', 'Twitter', 'Meta', 'PikPak',
+  'Porn', 'EHentai', 'Netflix', 'Spotify', 'Crypto', 'AdBlock', 'FCM', '直连',
+  '香港', '日本', '美国', '新加坡', '台湾', '家宽', '低倍率节点', '高倍率节点', '其他节点',
+];
 const bettboxRuleDeps = [
   ['Claude', 'AI'],
   ['AppleTV', 'RULE-SET,geolocation-cn,直连'],
@@ -310,7 +316,7 @@ const ruleOptionsEnable = {
 
   'Claude': true,
   'AI': true,
-  'FCM': true,
+  'FCM': false,
   'YouTube': true,
   'Google': true,
   'GitHub': true,
@@ -323,22 +329,22 @@ const ruleOptionsEnable = {
   'TikTok': true,
   'Twitter': true,
   'Meta': true,
-  'Netflix': true,
-  'PikPak': false,
+  'Netflix': false,
+  'PikPak': true,
   'Spotify': false,
-  'Crypto': true,
-  'AdBlock': true,
+  'Crypto': false,
+  'AdBlock': false,
 
   '极简国内外分流模式': false,
   '生成吹雪移联智能组': true,
   '生成地区自动选择组': false,
   '隐藏地区手动选择组': false,
   '分流组添加所有节点': false,
-  '生成高低倍率组': false,
+  '生成高低倍率组': true,
   '过滤低倍率节点': false,
   '过滤高倍率节点': false,
   '过滤非地区节点': true,
-  '优先连接IPv6节点': false,
+  '优先连接IPv6节点': true,
 };
 
 // 代理策略组的默认延迟测试地址
@@ -672,16 +678,16 @@ const serviceConfigs = [
     defaultSelected: ['智能-新加坡', '新加坡'],
     preferredProxies: ['智能-新加坡', '新加坡'],
   }),
-  createService('GitHub', 'github'),
-  createService('Microsoft', 'microsoft', { ip: 'microsoft', direct: true }),
+  createService('GitHub', 'github', { defaultSelected: '默认代理' }),
+  createService('Microsoft', 'microsoft', { ip: 'microsoft', direct: true, defaultSelected: '默认代理' }),
   createService('AppleTV', 'apple-tvplus', {
     smartGroup: '智能-香港',
     defaultSelected: ['智能-香港', '香港'],
     preferredProxies: ['智能-香港', '香港'],
   }),
-  createService('ApplePodcasts', 'apple-podcasts'),
-  createService('Apple', 'apple', { ip: 'apple', direct: true }),
-  createService('Steam', 'steam', { ip: 'steam', direct: true }),
+  createService('ApplePodcasts', 'apple-podcasts', { defaultSelected: '默认代理' }),
+  createService('Apple', 'apple', { ip: 'apple', direct: true, defaultSelected: '默认代理' }),
+  createService('Steam', 'steam', { ip: 'steam', direct: true, defaultSelected: '默认代理' }),
   createService('TikTok', 'tiktok', {
     ip: 'tiktok',
     defaultSelected: '美国',
