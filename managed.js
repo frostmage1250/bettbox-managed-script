@@ -11,32 +11,31 @@ const Compatible_With_Bettbox = { ruleOptionsEnable: true };
 // 注意：若把本脚本粘贴进 App 的"托管模式"编辑器，需删掉这一段，否则会与 App 注入的同名常量冲突。
 const bettboxRoutes = [
   {
-    name: 'EHentai',
-    icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/common/EHentai.svg',
-    target: '新加坡',
-    sets: [{ type: 'geosite', tag: 'ehentai' }],
-  },
-  {
-    name: 'porn',
+    name: 'Porn',
     icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/common/Pornhub.svg',
+    direct: false,
+    smartGroup: '智能-新台',
+    preferredProxies: ['智能-新台', '新加坡', '台湾'],
     sets: [
       {
         type: 'geosite',
         tag: 'porn',
-        url: 'https://cdn.jsdelivr.net/gh/frostmage1250/proxy-rules-converter@main/dist/mihomo/porn.mrs',
+        url: 'https://raw.githubusercontent.com/frostmage1250/proxy-rules-converter/refs/heads/main/dist/mihomo/porn.mrs',
         format: 'mrs',
       },
     ],
   },
+  {
+    name: 'EHentai',
+    icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/common/EHentai.svg',
+    direct: false,
+    target: '新加坡',
+    preferredProxies: ['新加坡'],
+    sets: [{ type: 'geosite', tag: 'ehentai' }],
+  },
 ];
 const bettboxRegions = ['香港', '日本', '美国', '新加坡', '台湾', '家宽'];
 const bettboxCustomRegions = [{ name: '家宽', regex: '家宽' }];
-const bettboxOrder = [
-  '手动选择', '自动选择', 'Claude', 'AI', 'YouTube', 'Google', 'Telegram', 'GitHub', 'Microsoft',
-  'AppleTV', 'ApplePodcasts', 'Apple', 'Steam', 'TikTok', 'Twitter', 'Meta', 'PikPak',
-  'EHentai', 'porn', 'Netflix', 'Spotify', 'Crypto', 'AdBlock', 'FCM',
-  '香港', '日本', '美国', '新加坡', '台湾', '家宽', '低倍率节点', '高倍率节点',
-];
 const bettboxRuleDeps = [
   ['Claude', 'AI'],
   ['AppleTV', 'RULE-SET,geolocation-cn,直连'],
@@ -45,6 +44,39 @@ const bettboxRuleDeps = [
   ['ApplePodcasts', 'RULE-SET,geolocation-cn,直连'],
   ['ApplePodcasts', 'RULE-SET,apple_cn,直连'],
   ['ApplePodcasts', 'Apple'],
+];
+// 纯吹雪移联智能优选组定义（当合并配置含「吹雪」前缀时仅匹配吹雪节点，单吹雪订阅自动降级按线路正则匹配）
+const smartGroupDefinitions = [
+  {
+    name: '智能-日新台',
+    providerRegex: /吹雪/i,
+    regex: /(?:日本|新加坡|台湾)•移联/i,
+    icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/common/Auto.svg',
+  },
+  {
+    name: '智能-新台',
+    providerRegex: /吹雪/i,
+    regex: /(?:新加坡|台湾)•移联/i,
+    icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/common/Auto.svg',
+  },
+  {
+    name: '智能-日本',
+    providerRegex: /吹雪/i,
+    regex: /日本•移联/i,
+    icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/flag/Japan.svg',
+  },
+  {
+    name: '智能-新加坡',
+    providerRegex: /吹雪/i,
+    regex: /新加坡•移联/i,
+    icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/flag/Singapore.svg',
+  },
+  {
+    name: '智能-香港',
+    providerRegex: /吹雪/i,
+    regex: /香港•移联/i,
+    icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/flag/Hong_Kong.svg',
+  },
 ];
 // ===== 面板内容结束 =====
 
@@ -278,7 +310,7 @@ const ruleOptionsEnable = {
 
   'Claude': true,
   'AI': true,
-  'FCM': true,
+  'FCM': false,
   'YouTube': true,
   'Google': true,
   'GitHub': true,
@@ -291,21 +323,22 @@ const ruleOptionsEnable = {
   'TikTok': true,
   'Twitter': true,
   'Meta': true,
-  'Netflix': true,
-  'PikPak': false,
+  'Netflix': false,
+  'PikPak': true,
   'Spotify': false,
-  'Crypto': true,
-  'AdBlock': true,
+  'Crypto': false,
+  'AdBlock': false,
 
   '极简国内外分流模式': false,
+  '生成吹雪移联智能组': true,
   '生成地区自动选择组': false,
   '隐藏地区手动选择组': false,
   '分流组添加所有节点': false,
-  '生成高低倍率组': false,
+  '生成高低倍率组': true,
   '过滤低倍率节点': false,
   '过滤高倍率节点': false,
   '过滤非地区节点': true,
-  '优先连接IPv6节点': false,
+  '优先连接IPv6节点': true,
 };
 
 // 代理策略组的默认延迟测试地址
@@ -348,10 +381,10 @@ const directRules = [
   'RULE-SET,synology,直连',
   // 'RULE-SET,google_cn,直连',
 ];
-const cnIpRules = ['RULE-SET,cn_ip,直连', 'RULE-SET,private_ip,DIRECT'];
+const cnIpRules = ['GEOIP,CN,直连', 'RULE-SET,private_ip,DIRECT'];
 
 const excludeFilter =
-  /群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b/iu;
+  /群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b|\d+(?:\.\d+)?\s*[KMGTP]i?B\s*[|\/]/iu;
 
 const ruleSetBaseUrl = 'https://cdn.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/';
 const iconBaseUrl = 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/';
@@ -525,11 +558,13 @@ const baseRuleProviders = {
     url: 'https://raw.githubusercontent.com/frostmage1250/proxy-rules-converter/refs/heads/main/dist/mihomo/geolocation-cn.mrs',
     path: './ruleset/my-geolocation-cn.mrs',
   },
-  cn_ip: geoip('cn'),
-  'geolocation-!cn': geosite('geolocation-!cn'),
+  'proxy-gfw': {
+    ...ruleProviderCommonDomain,
+    url: 'https://raw.githubusercontent.com/frostmage1250/proxy-rules-converter/refs/heads/main/dist/mihomo/proxy-gfw.mrs',
+    path: './ruleset/proxy-gfw.mrs',
+  },
   fakeip_filter: geosite('fakeip-filter'),
   connectcheck: geosite('connectivity-check'),
-  cn: geosite('cn'),
   douyin: geosite('douyin'),
   'mcdn-block': {
     ...ruleProviderCommonDomain,
@@ -597,8 +632,8 @@ const serviceConfigs = [
   {
     name: 'Claude',
     baseOption: selectBaseOption,
-    // defaultSelected: '美国',
-    // direct: true,
+    defaultSelected: ['家宽', ...nonHkRegionPriority],
+    preferredProxies: ['家宽'],
     providers: {
       claude: {
         type: 'http',
@@ -617,23 +652,60 @@ const serviceConfigs = [
     file: 'category-ai-!cn',
     ip: 'openai',
     icon: 'Anthropic',
-    defaultSelected: nonHkRegionPriority,
+    defaultSelected: ['家宽', ...nonHkRegionPriority],
+    preferredProxies: ['家宽'],
   }),
-  createService('YouTube', 'youtube'),
+  createService('YouTube', 'youtube', {
+    smartGroup: '智能-日新台',
+    defaultSelected: ['智能-日新台', '日本', '新加坡', '台湾'],
+    preferredProxies: ['智能-日新台', '日本', '新加坡', '台湾'],
+  }),
   createService('FCM', 'googlefcm', { direct: true, defaultSelected: '直连' }),
-  createService('Google', 'google', { ip: 'google', defaultSelected: nonHkRegionPriority }),
-  createService('Telegram', 'telegram', { ip: 'telegram' }),
+  createService('Google', 'google', {
+    ip: 'google',
+    defaultSelected: ['日本', ...nonHkRegionPriority],
+    preferredProxies: ['日本'],
+  }),
+  createService('Telegram', 'telegram', {
+    ip: 'telegram',
+    smartGroup: '智能-新加坡',
+    defaultSelected: ['智能-新加坡', '新加坡'],
+    preferredProxies: ['智能-新加坡', '新加坡'],
+  }),
   createService('GitHub', 'github'),
   createService('Microsoft', 'microsoft', { ip: 'microsoft', direct: true }),
-  createService('AppleTV', 'apple-tvplus'),
+  createService('AppleTV', 'apple-tvplus', {
+    smartGroup: '智能-香港',
+    defaultSelected: ['智能-香港', '香港'],
+    preferredProxies: ['智能-香港', '香港'],
+  }),
   createService('ApplePodcasts', 'apple-podcasts'),
   createService('Apple', 'apple', { ip: 'apple', direct: true }),
   createService('Steam', 'steam', { ip: 'steam', direct: true }),
-  createService('TikTok', 'tiktok', { ip: 'tiktok', defaultSelected: '日本' }),
-  createService('Twitter', 'twitter', { ip: 'twitter' }),
-  createService('Meta', 'meta', { ip: 'facebook' }),
+  createService('TikTok', 'tiktok', {
+    ip: 'tiktok',
+    defaultSelected: '美国',
+    preferredProxies: ['美国'],
+  }),
+  createService('Twitter', 'twitter', {
+    ip: 'twitter',
+    smartGroup: '智能-日本',
+    defaultSelected: ['智能-日本', '日本'],
+    preferredProxies: ['智能-日本', '日本'],
+  }),
+  createService('Meta', 'meta', {
+    ip: 'facebook',
+    smartGroup: '智能-日本',
+    defaultSelected: ['智能-日本', '日本'],
+    preferredProxies: ['智能-日本', '日本'],
+  }),
   createService('Netflix', 'netflix', { ip: 'netflix' }),
-  createService('PikPak', 'pikpak', { direct: true }),
+  createService('PikPak', 'pikpak', {
+    direct: true,
+    smartGroup: '智能-新加坡',
+    defaultSelected: ['智能-新加坡', '新加坡'],
+    preferredProxies: ['智能-新加坡', '新加坡'],
+  }),
   createService('Spotify', 'spotify', { ip: 'spotify', direct: true }),
   createService('Crypto', 'cryptocurrency', {
     file: 'category-cryptocurrency',
@@ -675,6 +747,7 @@ const builtInReservedNames = [
   '其他节点-自动选择',
   ...serviceConfigs.map((svc) => svc.name),
   ...allRegionDefinitions.flatMap((region) => [region.name, `${region.name}-自动选择`]),
+  ...smartGroupDefinitions.map((group) => group.name),
   ...directProxies.map((p) => p.name),
 ];
 
@@ -890,6 +963,50 @@ function buildRegionGroups(filteredProxies) {
 }
 
 /**
+ * 构建纯吹雪移联智能优选组（url-test，可见，不与常规地区组互斥）
+ */
+function buildSmartGroups(filteredProxies) {
+  if (!ruleOptionsEnable.生成吹雪移联智能组) return [];
+  const hasProviderTag = (re) => filteredProxies.some((p) => re.test(toMatchableName(p.name)));
+  const groups = [];
+  for (const def of smartGroupDefinitions) {
+    const requireProvider = def.providerRegex && hasProviderTag(def.providerRegex);
+    const proxies = filteredProxies
+      .filter((p) => {
+        const name = toMatchableName(p.name);
+        return (!requireProvider || def.providerRegex.test(name)) && def.regex.test(name);
+      })
+      .map((p) => p.name);
+    if (!proxies.length) continue;
+    groups.push({
+      ...urlTestBaseOption,
+      name: def.name,
+      icon: def.icon,
+      hidden: false,
+      proxies,
+    });
+  }
+  return groups;
+}
+
+/**
+ * 将首选策略组提升到列表前部（保持去重与原有其余顺序）
+ */
+function promoteProxies(proxies, preferred) {
+  if (!Array.isArray(preferred) || !preferred.length) return proxies;
+  const available = new Set(proxies);
+  const head = [];
+  const headSet = new Set();
+  for (const name of preferred) {
+    if (available.has(name) && !headSet.has(name)) {
+      head.push(name);
+      headSet.add(name);
+    }
+  }
+  return head.length ? [...head, ...proxies.filter((name) => !headSet.has(name))] : proxies;
+}
+
+/**
  * 构建用户自定义分流策略组与规则集
  */
 function buildCustomServices(reservedNames) {
@@ -938,12 +1055,18 @@ function buildCustomServices(reservedNames) {
 
     reservedNames.add(route.name);
     const reject = route.target === 'REJECT';
+    const preferredProxies = Array.isArray(route.preferredProxies) ? route.preferredProxies : undefined;
+    const defaultSelected = !reject
+      ? preferredProxies || (typeof route.target === 'string' ? route.target : undefined)
+      : undefined;
     services.push({
       name: route.name,
       baseOption: selectBaseOption,
-      direct: true,
+      direct: route.direct ?? true,
       reject,
-      ...(!reject && typeof route.target === 'string' && { defaultSelected: route.target }),
+      ...(defaultSelected !== undefined && { defaultSelected }),
+      ...(typeof route.smartGroup === 'string' && { smartGroup: route.smartGroup }),
+      ...(preferredProxies && { preferredProxies }),
       ...(typeof route.icon === 'string' && route.icon && { icon: route.icon }),
       providers,
       rules,
@@ -1065,7 +1188,7 @@ const createDirectGroup = (hidden) => ({
 /**
  * 构建基础与分流策略组、规则集，并汇总分流规则
  */
-function buildFunctionalGroups(filteredProxies, generatedRegionGroups) {
+function buildFunctionalGroups(filteredProxies, generatedRegionGroups, smartGroups = []) {
   const allProxiesNames = filteredProxies.map((p) => p.name);
   const priorityRules = [];
   const dnsPolicies = [];
@@ -1127,6 +1250,7 @@ function buildFunctionalGroups(filteredProxies, generatedRegionGroups) {
     if (!svc.reject) dnsPolicies.push(...(svc.dns || []));
   }
 
+  const smartGroupNames = new Set(smartGroups.map((g) => g.name));
   const serviceProxies = [
     '默认代理',
     ...baseGroupNames,
@@ -1134,13 +1258,21 @@ function buildFunctionalGroups(filteredProxies, generatedRegionGroups) {
     ...(ruleOptionsEnable.分流组添加所有节点 ? allProxiesNames : []),
   ];
   const serviceGroups = orderedServices.map((svc) => {
-    const proxies = svc.includeAll
+    let proxies = svc.includeAll
       ? allProxiesNames
       : svc.reject
         ? rejectGroupProxies
         : svc.direct
           ? [...serviceProxies, '直连']
           : serviceProxies;
+    if (!svc.includeAll && !svc.reject) {
+      if (svc.smartGroup && smartGroupNames.has(svc.smartGroup)) {
+        proxies = [svc.smartGroup, ...proxies];
+      }
+      if (svc.preferredProxies?.length) {
+        proxies = promoteProxies(proxies, svc.preferredProxies);
+      }
+    }
     const selected = [svc.defaultSelected ?? []].flat().find((name) => proxies.includes(name));
     return {
       ...svc.baseOption,
@@ -1151,11 +1283,13 @@ function buildFunctionalGroups(filteredProxies, generatedRegionGroups) {
     };
   });
 
+  const defaultProxyList = promoteProxies([...groupNamesOfSelect, ...baseGroupNames], ['日本']);
   const orderedGroups = [
     {
       ...selectBaseOption,
       name: '默认代理',
-      proxies: [...groupNamesOfSelect, ...baseGroupNames],
+      proxies: defaultProxyList,
+      ...(defaultProxyList.includes('日本') && { 'default-selected': '日本' }),
       icon: `${iconBaseUrl}common/Proxy.svg`,
     },
     ...sortByGroupOrder([
@@ -1163,6 +1297,7 @@ function buildFunctionalGroups(filteredProxies, generatedRegionGroups) {
       createDirectGroup(ruleOptionsEnable.隐藏地区手动选择组),
       ...generatedRegionGroups,
     ]),
+    ...smartGroups,
   ];
   return { orderedGroups, functionalRules, functionalIpRules, priorityRules, dnsPolicies, finalRuleProviders };
 }
@@ -1226,18 +1361,19 @@ function buildDnsAndHostsConfig(config, dnsPolicies) {
   const nameserverPolicy = { '*': 'system', 'rule-set:private': 'system', 'rule-set:douyin': undefined };
   for (const [provider, servers] of dnsPolicies) nameserverPolicy[`rule-set:${provider}`] ??= servers;
   nameserverPolicy['rule-set:douyin'] ??= douyinDNS;
-  nameserverPolicy[`rule-set:${['cn', ...directDnsRuleProviders].join(',')}`] = chinaDNS;
+  nameserverPolicy[`rule-set:${directDnsRuleProviders.join(',')}`] = chinaDNS;
 
   const dns = {
     enable: true,
     ipv6: true,
+    'use-hosts': true,
     'cache-algorithm': 'arc',
     'default-nameserver': defaultDNS,
     'enhanced-mode': 'fake-ip',
     'fake-ip-filter': [
       '*',
-      'rule-set:cn',
       ...directDnsRuleProviders.map((provider) => `rule-set:${provider}`),
+      'rule-set:douyin',
       'rule-set:private',
       'rule-set:fakeip_filter',
       'rule-set:connectcheck',
@@ -1265,8 +1401,9 @@ function buildDnsAndHostsConfig(config, dnsPolicies) {
 function main(config) {
   const filteredProxies = filterAndNormalizeProxies(config);
   const generatedRegionGroups = ruleOptionsEnable.极简国内外分流模式 ? [] : buildRegionGroups(filteredProxies);
+  const smartGroups = ruleOptionsEnable.极简国内外分流模式 ? [] : buildSmartGroups(filteredProxies);
   const { orderedGroups, functionalRules, functionalIpRules, priorityRules, dnsPolicies, finalRuleProviders } =
-    buildFunctionalGroups(filteredProxies, generatedRegionGroups);
+    buildFunctionalGroups(filteredProxies, generatedRegionGroups, smartGroups);
   const { dns, hosts } = buildDnsAndHostsConfig(config, dnsPolicies);
 
   return {
@@ -1291,7 +1428,7 @@ function main(config) {
       ...prefixRules,
       ...priorityRules,
       ...functionalRules,
-      'RULE-SET,geolocation-!cn,默认代理',
+      'RULE-SET,proxy-gfw,默认代理',
       ...functionalIpRules,
       'MATCH,默认代理',
       'NETWORK,UDP,REJECT',
