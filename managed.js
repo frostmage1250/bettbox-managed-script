@@ -310,7 +310,7 @@ const ruleOptionsEnable = {
 
   'Claude': true,
   'AI': true,
-  'FCM': false,
+  'FCM': true,
   'YouTube': true,
   'Google': true,
   'GitHub': true,
@@ -323,22 +323,22 @@ const ruleOptionsEnable = {
   'TikTok': true,
   'Twitter': true,
   'Meta': true,
-  'Netflix': false,
-  'PikPak': true,
+  'Netflix': true,
+  'PikPak': false,
   'Spotify': false,
-  'Crypto': false,
-  'AdBlock': false,
+  'Crypto': true,
+  'AdBlock': true,
 
   '极简国内外分流模式': false,
   '生成吹雪移联智能组': true,
   '生成地区自动选择组': false,
   '隐藏地区手动选择组': false,
   '分流组添加所有节点': false,
-  '生成高低倍率组': true,
+  '生成高低倍率组': false,
   '过滤低倍率节点': false,
   '过滤高倍率节点': false,
   '过滤非地区节点': true,
-  '优先连接IPv6节点': true,
+  '优先连接IPv6节点': false,
 };
 
 // 代理策略组的默认延迟测试地址
@@ -1366,14 +1366,12 @@ function buildDnsAndHostsConfig(config, dnsPolicies) {
   const dns = {
     enable: true,
     ipv6: true,
-    'use-hosts': true,
     'cache-algorithm': 'arc',
     'default-nameserver': defaultDNS,
     'enhanced-mode': 'fake-ip',
     'fake-ip-filter': [
       '*',
       ...directDnsRuleProviders.map((provider) => `rule-set:${provider}`),
-      'rule-set:douyin',
       'rule-set:private',
       'rule-set:fakeip_filter',
       'rule-set:connectcheck',
