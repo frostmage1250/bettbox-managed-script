@@ -7,11 +7,12 @@
 const Compatible_With_Bettbox = { ruleOptionsEnable: true };
 
 // ===== 提前跟进 AIsouler/MyClash 改动标记（非 appshubcc/Bettbox 上游内置脚本）=====
-// 以下 3 项改动来源为 https://github.com/AIsouler/MyClash，而非 Bettbox 上游内置脚本：
+// 以下改动来源为 https://github.com/AIsouler/MyClash 或个人自定义，而非 Bettbox 上游内置脚本：
 //   1. [2026-12-24] tolerance: 50 -> 30（AIsouler/MyClash 1fcac0a）
 //   2. [2026-12-24] deriveNodeDnsFallback 增强：拆分公共 DNS IP/关键字、严格 IPv4/IPv6 校验、
 //      全段回环过滤与 isCommonDns、# 空前缀防护（AIsouler/MyClash 3559d6a / 15cc30b / 18e2950 / 8194122）
 //   3. [2026-12-24] 移除 douyin 规则集与 douyinDNS 专用 DNS 策略（AIsouler/MyClash b4311ed）
+//   4. [2026-12-24] chinaDNS 改为明文 UDP（223.5.5.5、119.29.29.29）（AIsouler/MyClash）；CN 直连 DNS 改为 system（自定义）
 // 提示：后续若 Bettbox 上游同步了相同改动导致 sync.sh 三方合并冲突，直接采用上游对应改动并移除对应标记即可。
 // ===== 标记结束 =====
 
@@ -479,8 +480,8 @@ const proxyTestUrl = 'http://www.google.com/blank.html';
 // 直连策略组的默认延迟测试地址
 const directTestUrl = 'http://wifi.vivo.com.cn/blank.html';
 
-// 用于解析国内与直连域名以及节点自身的域名，默认加密
-const chinaDNS = ['https://223.5.5.5/dns-query#DIRECT', 'https://doh.pub/dns-query#DIRECT'];
+// 用于解析节点自身的域名（明文 UDP）；CN 直连走 system
+const chinaDNS = ['223.5.5.5#DIRECT', '119.29.29.29#DIRECT']; // [来源标记：明文 UDP DNS 来自 AIsouler/MyClash，非 Bettbox 上游内置脚本（上游为 DoH）]
 // 指定策略组查询，未命中分流规则的域名经默认代理兜底
 const policyDNS = (group) => [`tcp://1.1.1.1#${group}`, `8.8.8.8#${group}`];
 const groupDNS = (servers, group) => servers.map((server) => server.replace(/#.*$/, `#${encodeURIComponent(group)}`));
@@ -585,7 +586,7 @@ const rateRegionDefinitions = [
 const directDnsRuleProviders = directRules
   .map((rule) => rule.split(',')[1])
   .filter((provider) => provider !== 'games_download_cn');
-const directDnsPolicies = new Map(directDnsRuleProviders.map((provider) => [`RULE-SET,${provider},直连`, [[provider, chinaDNS]]]));
+const directDnsPolicies = new Map(directDnsRuleProviders.map((provider) => [`RULE-SET,${provider},直连`, [[provider, 'system']]])); // [自定义：CN 直连使用 system，非 Bettbox 上游内置脚本]
 
 const udpOptionalProxyTypes = new Set([
   'ss',
@@ -1486,7 +1487,7 @@ function buildDnsAndHostsConfig(config, dnsPolicies) {
 
   const nameserverPolicy = { '*': 'system', 'rule-set:private': 'system' }; // [来源标记：移除 douyin 规则与专用 DNS 来自 AIsouler/MyClash b4311ed，非 Bettbox 上游内置脚本]
   for (const [provider, servers] of dnsPolicies) nameserverPolicy[`rule-set:${provider}`] ??= servers;
-  nameserverPolicy[`rule-set:${directDnsRuleProviders.join(',')}`] = chinaDNS;
+  nameserverPolicy[`rule-set:${directDnsRuleProviders.join(',')}`] = 'system'; // [自定义：CN 直连使用 system，非 Bettbox 上游内置脚本]
 
   const dns = {
     enable: true,
@@ -1508,7 +1509,7 @@ function buildDnsAndHostsConfig(config, dnsPolicies) {
     nameserver: policyDNS('默认代理'),
     'nameserver-policy': nameserverPolicy,
     'proxy-server-nameserver': chinaDNS,
-    'direct-nameserver': chinaDNS,
+    'direct-nameserver': ['system'], // [自定义：CN 直连使用 system，非 Bettbox 上游内置脚本]
     'direct-nameserver-follow-policy': true,
     ...(Object.keys(proxyServerPolicy).length > 0 && {
       'proxy-server-nameserver-policy': proxyServerPolicy,

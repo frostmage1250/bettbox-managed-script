@@ -42,6 +42,7 @@ GitHub Actions 每 3 小时运行一次 [`scripts/sync.sh`](scripts/sync.sh)，�
 | 2026-12-24 | `urlTestBaseOption.tolerance` 从 `50` 调整为 `30` | `1fcac0a` | `3a87173` | `managed.js` |
 | 2026-12-24 | 私有 DNS 兜底增强：拆分公共 DNS IP/关键字、严格 IPv4/IPv6 校验、全段回环地址（`127.0.0.0/8`、`::1`、`::ffff:127.0.0.0/104`、`localhost`）过滤与 `isCommonDns`、`#` 空前缀防护 | `3559d6a` / `15cc30b` / `18e2950` / `8194122` | `3a87173` | `managed.js`、`scripts/generate-mihomo.mjs` |
 | 2026-12-24 | 移除 `douyin` 规则集与 `douyinDNS` 专用 DNS 策略 | `b4311ed` | `5770ce5` | `managed.js` |
+| 2026-12-24 | `chinaDNS` 改为明文 UDP（`223.5.5.5`、`119.29.29.29`）；CN 直连 DNS（`nameserver-policy` 直连集与 `direct-nameserver`）改为 `system` | AIsouler/MyClash（`chinaDns`）+ 自定义 | 见本项对应提交 | `managed.js` |
 
 ## 本地生成标准 Mihomo YAML（`proxy-providers` 版）
 
