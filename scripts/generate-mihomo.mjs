@@ -137,7 +137,8 @@ const DUMMY_REGION_LABELS = {
 
 const DUMMY_PREFIX = '__MIHOMO_TEMPLATE_DUMMY__';
 
-// ===== 移植自 Bettbox core/node_dns.go 与 AIsouler/MyClash 的私有 DNS 提取与隔离逻辑 =====
+// ===== 移植自 Bettbox core/node_dns.go 的私有 DNS 提取与隔离逻辑 =====
+// [来源标记：公共 DNS IP/关键字拆分、严格 IPv4/IPv6 校验、全段回环过滤与 isCommonDns 增强来自 AIsouler/MyClash（3559d6a/15cc30b/18e2950/8194122），非 Bettbox 上游]
 
 function canonicalIp(ip) {
   if (typeof ip !== 'string' || !ip.includes(':')) return ip;

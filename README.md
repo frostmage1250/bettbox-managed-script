@@ -33,6 +33,16 @@ GitHub Actions 每 3 小时运行一次 [`scripts/sync.sh`](scripts/sync.sh)，�
 2. 把最新的上游原版保存为 `upstream/managed.js`。
 3. 一起提交。
 
+## 提前跟进 AIsouler/MyClash 变更日志（非 Bettbox 上游内置脚本）
+
+以下改动**来源于 [AIsouler/MyClash](https://github.com/AIsouler/MyClash)**，并非来自 `appshubcc/Bettbox` 上游内置脚本。后续若 Bettbox 上游也同步了相同改动导致 `sync.sh` 冲突，直接保留上游对应改动并更新此表即可：
+
+| 日期 | 改动内容 | 来源（AIsouler/MyClash） | 本仓库提交 | 涉及文件 |
+| --- | --- | --- | --- | --- |
+| 2026-12-24 | `urlTestBaseOption.tolerance` 从 `50` 调整为 `30` | `1fcac0a` | `3a87173` | `managed.js` |
+| 2026-12-24 | 私有 DNS 兜底增强：拆分公共 DNS IP/关键字、严格 IPv4/IPv6 校验、全段回环地址（`127.0.0.0/8`、`::1`、`::ffff:127.0.0.0/104`、`localhost`）过滤与 `isCommonDns`、`#` 空前缀防护 | `3559d6a` / `15cc30b` / `18e2950` / `8194122` | `3a87173` | `managed.js`、`scripts/generate-mihomo.mjs` |
+| 2026-12-24 | 移除 `douyin` 规则集与 `douyinDNS` 专用 DNS 策略 | `b4311ed` | `5770ce5` | `managed.js` |
+
 ## 本地生成标准 Mihomo YAML（`proxy-providers` 版）
 
 彻底弃用 Sub-Store，直接在本机用单脚本生成标准的 Mihomo YAML，既可在 iOS Clash / Bettbox 中**独立更新各个机场并查看剩余流量**，又能自动合并各机场的**私有 DNS（`proxy-server-nameserver-policy`、`fake-ip-filter`）与 `hosts`**。

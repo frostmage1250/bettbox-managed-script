@@ -6,6 +6,15 @@
 
 const Compatible_With_Bettbox = { ruleOptionsEnable: true };
 
+// ===== 提前跟进 AIsouler/MyClash 改动标记（非 appshubcc/Bettbox 上游内置脚本）=====
+// 以下 3 项改动来源为 https://github.com/AIsouler/MyClash，而非 Bettbox 上游内置脚本：
+//   1. [2026-12-24] tolerance: 50 -> 30（AIsouler/MyClash 1fcac0a）
+//   2. [2026-12-24] deriveNodeDnsFallback 增强：拆分公共 DNS IP/关键字、严格 IPv4/IPv6 校验、
+//      全段回环过滤与 isCommonDns、# 空前缀防护（AIsouler/MyClash 3559d6a / 15cc30b / 18e2950 / 8194122）
+//   3. [2026-12-24] 移除 douyin 规则集与 douyinDNS 专用 DNS 策略（AIsouler/MyClash b4311ed）
+// 提示：后续若 Bettbox 上游同步了相同改动导致 sync.sh 三方合并冲突，直接采用上游对应改动并移除对应标记即可。
+// ===== 标记结束 =====
+
 // ===== 面板内容（远程脚本收不到 App 面板注入的数据，这里手动写入）=====
 // 格式与 App 在内置托管脚本前注入的完全一致。
 // 注意：若把本脚本粘贴进 App 的"托管模式"编辑器，需删掉这一段，否则会与 App 注入的同名常量冲突。
@@ -87,7 +96,8 @@ const smartGroupDefinitions = [
 // ===== 面板内容结束 =====
 
 // ===== 远程脚本私有 DNS / hosts 兜底（Bettbox v1.20.4 仅给内置托管模式注入 x-node-dns）=====
-// 当 config['x-node-dns'] 缺失时，按 Bettbox core/node_dns.go 与 AIsouler/MyClash 逻辑从原始订阅提取；上游放开注入后自动优先用上游值。
+// [来源标记：私有 DNS / 回环过滤与严格 IP 校验增强来自 AIsouler/MyClash（3559d6a/15cc30b/18e2950/8194122），非 Bettbox 上游内置脚本]
+// 当 config['x-node-dns'] 缺失时，从原始订阅提取；上游放开注入后自动优先用上游值。
 function deriveNodeDnsFallback(config) {
   const dnsMap = config?.dns && typeof config.dns === 'object' ? config.dns : {};
   const hostsMap =
@@ -707,7 +717,7 @@ const urlTestBaseOption = {
   type: 'url-test',
   interval: 600,
   lazy: true,
-  tolerance: 30,
+  tolerance: 30, // [来源标记：来自 AIsouler/MyClash 1fcac0a，非 Bettbox 上游内置脚本（上游为 50）]
   'exclude-type': 'DIRECT',
   icon: `${iconBaseUrl}common/Auto.svg`,
   hidden: true,
@@ -1474,7 +1484,7 @@ function buildDnsAndHostsConfig(config, dnsPolicies) {
   const nodeDns = config['x-node-dns'] || deriveNodeDnsFallback(config);
   const proxyServerPolicy = nodeDns['proxy-server-nameserver-policy'] || {};
 
-  const nameserverPolicy = { '*': 'system', 'rule-set:private': 'system' };
+  const nameserverPolicy = { '*': 'system', 'rule-set:private': 'system' }; // [来源标记：移除 douyin 规则与专用 DNS 来自 AIsouler/MyClash b4311ed，非 Bettbox 上游内置脚本]
   for (const [provider, servers] of dnsPolicies) nameserverPolicy[`rule-set:${provider}`] ??= servers;
   nameserverPolicy[`rule-set:${directDnsRuleProviders.join(',')}`] = chinaDNS;
 
