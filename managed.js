@@ -559,11 +559,7 @@ const baseRuleProviders = {
   synology: geosite('synology'),
   ...(directRules.some((r) => r.includes(',google_cn,')) && { google_cn: geosite('google@cn') }),
   microsoft_cn: geosite('microsoft@cn'),
-  'geolocation-cn': {
-    ...ruleProviderCommonDomain,
-    url: 'https://raw.githubusercontent.com/frostmage1250/proxy-rules-converter/refs/heads/main/dist/mihomo/geolocation-cn.mrs',
-    path: './ruleset/my-geolocation-cn.mrs',
-  },
+  'geolocation-cn': geosite('geolocation-cn'),
   'proxy-gfw': {
     ...ruleProviderCommonDomain,
     url: 'https://raw.githubusercontent.com/frostmage1250/proxy-rules-converter/refs/heads/main/dist/mihomo/proxy-gfw.mrs',
