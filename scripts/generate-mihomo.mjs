@@ -137,64 +137,147 @@ const DUMMY_REGION_LABELS = {
 
 const DUMMY_PREFIX = '__MIHOMO_TEMPLATE_DUMMY__';
 
-// ===== 移植自 Bettbox core/node_dns.go 与 core/profile_merge.go 的私有 DNS 提取与隔离逻辑 =====
+// ===== 移植自 Bettbox core/node_dns.go 与 AIsouler/MyClash 的私有 DNS 提取与隔离逻辑 =====
 
-const PUBLIC_DNS_LIST = [
-  '223.5.5.5', '223.6.6.6', '2400:3200::1', '2400:3200:baba::1', 'alidns',
-  '119.29.29.29', '119.28.28.28', '182.254.116.116', '182.254.118.118', '1.12.12.12', '120.53.53.53',
-  '2402:4e00::', '2402:4e00:1::', 'doh.pub', 'dot.pub', 'dns.pub', 'dnspod',
-  '114.114.114.114', '114.114.115.115', '114.114.114.119', '114.114.115.119', '114.114.114.110', '114.114.115.110',
-  '180.76.76.76', '2400:da00::6666', 'dns.baidu',
-  '1.2.4.8', '210.2.4.8', '2001:dc7:1000::1', 'cnnic',
-  '101.226.4.6', '218.30.118.6', '123.125.81.6', '140.207.198.6', '2400:8800:1::6', '2400:8800:2::6',
-  'doh.360', 'dot.360', 'dns.360',
-  '180.184.1.1', '180.184.2.2',
-  '117.50.11.11', '117.50.22.22', '52.80.66.66', '117.50.10.10', '52.80.52.52', '117.50.60.30', '52.80.60.30',
-  '2400:7fc0:849e:200::4', '2404:c2c0:85d8:901::4', '2400:7fc0:849e:200::8', '2404:c2c0:85d8:901::8', 'onedns.net',
-  '101.6.6.6', '2001:da8::666', '2402:f000:1:416:101:6:6:6', 'tuna.tsinghua',
-  '101.101.101.101', '101.102.103.104', '2001:de4::101', '2001:de4::102', 'twnic',
-  '240c::6666', '240c::6644', '202.141.162.123', '202.141.178.13',
-  '1.1.1.1', '1.0.0.1', '1.1.1.2', '1.0.0.2', '1.1.1.3', '1.0.0.3',
-  '2606:4700:4700::1111', '2606:4700:4700::1001', '2606:4700:4700::1112', '2606:4700:4700::1002',
-  '2606:4700:4700::1113', '2606:4700:4700::1003', 'dns.cloudflare', 'cloudflare-dns', 'one.one.one.one',
-  '8.8.8.8', '8.8.4.4', '2001:4860:4860::8888', '2001:4860:4860::8844', '2001:4860:4860::6464', '2001:4860:4860::64', 'dns.google',
-  '9.9.9.9', '9.9.9.10', '9.9.9.11', '149.112.112.112', '149.112.112.9', '149.112.112.10', '149.112.112.11',
-  '2620:fe::fe', '2620:fe::9', '2620:fe::fe:9', '2620:fe::10', '2620:fe::fe:10', '2620:fe::11', '2620:fe::fe:11', 'quad9',
-  '208.67.222.222', '208.67.220.220', '208.67.222.123', '208.67.220.123',
-  '2620:119:35::35', '2620:119:53::53', '2620:119:35::123', '2620:119:53::123',
-  '2620:119:fc::2', '2620:119:fc::3', '2620:119:fc::4', 'opendns',
-  '94.140.14.14', '94.140.15.15', '94.140.14.15', '94.140.15.16', '94.140.14.140', '94.140.14.141',
-  '2a10:50c0::ad1:ff', '2a10:50c0::ad2:ff', '2a10:50c0::bad1:ff', '2a10:50c0::bad2:ff', '2a10:50c0::1:ff', '2a10:50c0::2:ff', 'adguard',
-  '76.76.2.0', '76.76.10.0', '76.76.2.11', '2606:1a40::', '2606:1a40:1::', '2606:1a40::11', 'controld',
-  '76.76.19.19', '76.223.122.150',
-  '185.228.168.9', '185.228.169.9', '185.228.168.10', '185.228.169.11', '185.228.168.168', '185.228.169.168',
-  '2a0d:2a00:1::2', '2a0d:2a00:2::2', '2a0d:2a00:1::', '2a0d:2a00:2::', '2a0d:2a00:1::1', '2a0d:2a00:2::1', 'cleanbrowsing',
-  '77.88.8.8', '77.88.8.1', '77.88.8.88', '77.88.8.2', '77.88.8.7', '77.88.8.3',
-  '2a02:6b8::feed:0ff', '2a02:6b8:0:1::feed:0ff', '2a02:6b8::feed:bad', '2a02:6b8:0:1::feed:bad',
-  '2a02:6b8::feed:a11', '2a02:6b8:0:1::feed:a11', 'yandex',
-  '156.154.70.1', '156.154.71.1', '156.154.70.2', '156.154.71.2', '2610:a1:1018::1', '2610:a1:1019::1',
-  '194.242.2.2', '194.242.2.3', '194.242.2.4', '194.242.2.5', '194.242.2.6', '194.242.2.9',
-  '2a07:e340::2', '2a07:e340::3', '2a07:e340::4', '2a07:e340::5', '2a07:e340::6', '2a07:e340::9', 'mullvad',
-  '74.82.42.42', '2001:470:20::2',
-  '185.222.222.222', '45.11.45.11', '2a09::', '2a11::', 'dns.sb',
-  'nextdns', 'dns.apple',
+function canonicalIp(ip) {
+  if (typeof ip !== 'string' || !ip.includes(':')) return ip;
+  const halves = ip.trim().toLowerCase().split('::');
+  if (halves.length > 2) return ip;
+  const head = halves[0] ? halves[0].split(':') : [];
+  const tail = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+  const fill = 8 - head.length - tail.length;
+  if (halves.length === 2 ? fill < 1 : fill !== 0) return ip;
+  const groups = [...head, ...Array(halves.length === 2 ? fill : 0).fill('0'), ...tail];
+  if (!groups.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return ip;
+  const parts = groups.map((g) => parseInt(g, 16).toString(16));
+  let bestStart = -1;
+  let bestLength = 1;
+  for (let i = 0; i < 8; ) {
+    if (parts[i] !== '0') {
+      i++;
+      continue;
+    }
+    let end = i;
+    while (end < 8 && parts[end] === '0') end++;
+    if (end - i > bestLength) {
+      bestStart = i;
+      bestLength = end - i;
+    }
+    i = end;
+  }
+  return bestStart < 0 ? parts.join(':') : `${parts.slice(0, bestStart).join(':')}::${parts.slice(bestStart + bestLength).join(':')}`;
+}
+
+function isIpAddress(server) {
+  if (typeof server !== 'string') return false;
+  const value = server.trim();
+  if (!value) return false;
+  const isIpv4 = (str) => {
+    const octets = str.split('.');
+    return octets.length === 4 && octets.every((o) => /^(?:0|[1-9]\d{0,2})$/.test(o) && Number(o) <= 255);
+  };
+  if (isIpv4(value)) return true;
+
+  let candidate = value;
+  if (candidate.startsWith('[') && candidate.endsWith(']')) candidate = candidate.slice(1, -1);
+  const zoneIndex = candidate.indexOf('%');
+  if (zoneIndex !== -1) {
+    const zone = candidate.slice(zoneIndex + 1);
+    if (!zone || /[\s%]/.test(zone)) return false;
+    candidate = candidate.slice(0, zoneIndex);
+  }
+  if (!candidate.includes(':')) return false;
+
+  const sections = candidate.split('::');
+  if (sections.length > 2) return false;
+  const countGroups = (section, allowIpv4Tail) => {
+    if (!section) return 0;
+    const tokens = section.split(':');
+    let groups = 0;
+    for (let i = 0; i < tokens.length; i++) {
+      const token = tokens[i];
+      if (i === tokens.length - 1 && allowIpv4Tail && token.includes('.')) {
+        if (!isIpv4(token)) return null;
+        groups += 2;
+      } else if (/^[0-9a-fA-F]{1,4}$/.test(token)) {
+        groups += 1;
+      } else {
+        return null;
+      }
+    }
+    return groups;
+  };
+  if (sections.length === 2) {
+    const head = countGroups(sections[0], false);
+    const tail = countGroups(sections[1], true);
+    return head !== null && tail !== null && head + tail <= 7;
+  }
+  return countGroups(candidate, true) === 8;
+}
+
+const PUBLIC_DNS_IPS = new Set(
+  [
+    // 国内：阿里 / 腾讯 / 114 / 百度 / CNNIC / 360 / 火山 / OneDNS / 清华 TUNA / 下一代互联网 / 中科大 / Quad101
+    '223.5.5.5', '223.6.6.6', '2400:3200::1', '2400:3200:baba::1',
+    '119.29.29.29', '119.28.28.28', '182.254.116.116', '182.254.118.118', '1.12.12.12', '120.53.53.53', '2402:4e00::', '2402:4e00:1::',
+    '114.114.114.114', '114.114.115.115', '114.114.114.119', '114.114.115.119', '114.114.114.110', '114.114.115.110',
+    '180.76.76.76', '2400:da00::6666',
+    '1.2.4.8', '210.2.4.8', '2001:dc7:1000::1',
+    '101.226.4.6', '218.30.118.6', '123.125.81.6', '140.207.198.6', '2400:8800:1::6', '2400:8800:2::6',
+    '180.184.1.1', '180.184.2.2',
+    '117.50.11.11', '117.50.22.22', '52.80.66.66', '117.50.10.10', '52.80.52.52', '117.50.60.30', '52.80.60.30',
+    '2400:7fc0:849e:200::4', '2404:c2c0:85d8:901::4', '2400:7fc0:849e:200::8', '2404:c2c0:85d8:901::8',
+    '101.6.6.6', '2001:da8::666', '2402:f000:1:416:101:6:6:6',
+    '240c::6666', '240c::6644', '202.141.162.123', '202.141.178.13',
+    '101.101.101.101', '101.102.103.104', '2001:de4::101', '2001:de4::102',
+    // 国外：Cloudflare / Google / Quad9 / OpenDNS / AdGuard / Control D / CleanBrowsing / Yandex / UltraDNS / Mullvad / HE / DNS.SB / Level3 / Comodo / Oracle
+    '1.1.1.1', '1.0.0.1', '1.1.1.2', '1.0.0.2', '1.1.1.3', '1.0.0.3',
+    '2606:4700:4700::1111', '2606:4700:4700::1001', '2606:4700:4700::1112', '2606:4700:4700::1002', '2606:4700:4700::1113', '2606:4700:4700::1003',
+    '8.8.8.8', '8.8.4.4', '2001:4860:4860::8888', '2001:4860:4860::8844', '2001:4860:4860::6464', '2001:4860:4860::64',
+    '9.9.9.9', '9.9.9.10', '9.9.9.11', '149.112.112.9', '149.112.112.10', '149.112.112.11', '149.112.112.112',
+    '2620:fe::fe', '2620:fe::9', '2620:fe::fe:9', '2620:fe::10', '2620:fe::fe:10', '2620:fe::11', '2620:fe::fe:11',
+    '208.67.222.222', '208.67.220.220', '208.67.222.123', '208.67.220.123',
+    '146.112.41.2', '146.112.41.3', '146.112.41.4', '146.112.41.5',
+    '2620:119:35::35', '2620:119:53::53', '2620:119:35::123', '2620:119:53::123',
+    '2620:119:fc::2', '2620:119:fc::3', '2620:119:fc::4', '2620:119:fc::5', '2620:0:ccc::2', '2620:0:ccd::2',
+    '94.140.14.14', '94.140.15.15', '94.140.14.15', '94.140.15.16', '94.140.14.140', '94.140.14.141',
+    '2a10:50c0::ad1:ff', '2a10:50c0::ad2:ff', '2a10:50c0::bad1:ff', '2a10:50c0::bad2:ff', '2a10:50c0::1:ff', '2a10:50c0::2:ff',
+    '76.76.2.0', '76.76.2.1', '76.76.2.2', '76.76.2.3', '76.76.2.4', '76.76.2.5', '76.76.2.11',
+    '76.76.10.0', '76.76.10.1', '76.76.10.2', '76.76.10.3', '76.76.10.4', '76.76.10.5', '76.76.10.11',
+    '76.76.19.19', '76.223.122.150',
+    '2606:1a40::', '2606:1a40::1', '2606:1a40::2', '2606:1a40::3', '2606:1a40::4', '2606:1a40::5', '2606:1a40::11',
+    '2606:1a40:1::', '2606:1a40:1::1', '2606:1a40:1::2', '2606:1a40:1::3', '2606:1a40:1::4', '2606:1a40:1::5', '2606:1a40:1::11',
+    '185.228.168.9', '185.228.169.9', '185.228.168.10', '185.228.169.11', '185.228.168.168', '185.228.169.168',
+    '2a0d:2a00:1::', '2a0d:2a00:1::1', '2a0d:2a00:1::2', '2a0d:2a00:2::', '2a0d:2a00:2::1', '2a0d:2a00:2::2',
+    '77.88.8.8', '77.88.8.1', '77.88.8.88', '77.88.8.2', '77.88.8.7', '77.88.8.3',
+    '2a02:6b8::feed:0ff', '2a02:6b8:0:1::feed:0ff', '2a02:6b8::feed:bad', '2a02:6b8:0:1::feed:bad', '2a02:6b8::feed:a11', '2a02:6b8:0:1::feed:a11',
+    '156.154.70.1', '156.154.71.1', '156.154.70.2', '156.154.71.2', '2610:a1:1018::1', '2610:a1:1019::1',
+    '194.242.2.2', '194.242.2.3', '194.242.2.4', '194.242.2.5', '194.242.2.6', '194.242.2.9',
+    '2a07:e340::2', '2a07:e340::3', '2a07:e340::4', '2a07:e340::5', '2a07:e340::6', '2a07:e340::9',
+    '74.82.42.42', '2001:470:20::2',
+    '185.222.222.222', '45.11.45.11', '2a09::', '2a11::',
+    '4.2.2.1', '4.2.2.2', '4.2.2.3', '4.2.2.4', '4.2.2.5', '4.2.2.6',
+    '8.26.56.26', '8.20.247.20',
+    '64.6.64.6', '64.6.65.6',
+    '216.146.35.35', '216.146.36.36',
+  ].map(canonicalIp),
+);
+
+const PUBLIC_DNS_KEYWORDS = [
+  'alidns', 'doh.pub', 'dot.pub', 'dns.pub', 'dnspod', 'dns.baidu', 'cnnic',
+  'doh.360', 'dot.360', 'dns.360', 'onedns.net', 'tuna.tsinghua', 'quad101', 'twnic',
+  'dns.cloudflare', 'cloudflare-dns', 'one.one.one.one', 'dns.google', 'quad9',
+  'opendns', 'adguard', 'controld', 'cleanbrowsing', 'yandex', 'mullvad',
+  'ordns.he.net', 'dns.sb', 'doh.sb', 'comodo', 'nextdns', 'dns.apple',
 ];
-
-const IPV4_RE = /^\d{1,3}(\.\d{1,3}){3}$/;
-const DNS_SCHEME_RE = /^[a-z][a-z0-9+.-]*:\/\//;
-const LISTEN_RE = /^(?:\[([^\]]*)\]|([^:]*)):(\d+)$/;
-const DNS_SERVER_RE = /^(?:(?:udp|tcp):\/\/)?(?:[^/?#@]*@)?(?:\[([^\]]*)\]|([^:/?#]+))(?::(\d+))?(?:[/?]|$)/;
-
-const isIpAddress = (s) => IPV4_RE.test(s) || s.includes(':');
-const PUBLIC_DNS_IPS = new Set(PUBLIC_DNS_LIST.filter(isIpAddress));
-const PUBLIC_DNS_KEYWORDS = PUBLIC_DNS_LIST.filter((s) => !isIpAddress(s));
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const mapValue = (v) => (isPlainObject(v) ? v : null);
-const listValue = (v) => (Array.isArray(v) ? v : null);
 const mapItems = (v) => (Array.isArray(v) ? v.filter(isPlainObject) : []);
 const stringValue = (v) => (v == null ? '' : String(v));
 const sortedKeys = (obj) => (obj ? Object.keys(obj).sort() : []);
+const toNonEmptyList = (raw) =>
+  (Array.isArray(raw) ? raw : raw == null ? [] : [raw]).map((v) => String(v ?? '').trim()).filter(Boolean);
 
 function canonicalJSON(v) {
   if (Array.isArray(v)) return `[${v.map(canonicalJSON).join(',')}]`;
@@ -206,26 +289,77 @@ function canonicalJSON(v) {
   return JSON.stringify(v);
 }
 
-function dnsHost(dns) {
-  let host = dns.replace(DNS_SCHEME_RE, '');
-  const cut = host.search(/[/?#]/);
-  if (cut >= 0) host = host.slice(0, cut);
-  host = host.slice(host.lastIndexOf('@') + 1);
-  if (host.startsWith('[')) {
-    const end = host.indexOf(']');
-    if (end > 0) return host.slice(1, end);
+function parseDnsAddress(dns) {
+  const value = String(dns ?? '').trim().toLowerCase().split('#', 1)[0].trim();
+  if (!value) return { host: '', port: '' };
+  const schemeMatch = value.match(/^([a-z][a-z0-9+.-]*):\/\//);
+  let rest = (schemeMatch ? value.slice(schemeMatch[0].length) : value).split(/[/?]/, 1)[0];
+  rest = rest.slice(rest.lastIndexOf('@') + 1);
+  if (!rest) return { host: '', port: '' };
+  const bracketed = rest.match(/^\[([^\]]*)\](?::(\d+))?$/);
+  if (bracketed) return { host: canonicalIp(bracketed[1]), port: bracketed[2] || '53' };
+  if (rest.indexOf(':') === rest.lastIndexOf(':')) {
+    const [host, port] = rest.split(':');
+    return { host: canonicalIp(host), port: port || '53' };
   }
-  const colon = host.indexOf(':');
-  return colon >= 0 && host.indexOf(':', colon + 1) < 0 ? host.slice(0, colon) : host;
+  return { host: canonicalIp(rest), port: '53' };
 }
 
-function isPublicDns(dns) {
-  const v = String(dns).trim().toLowerCase();
+function parseListenValue(listenValue) {
+  if (typeof listenValue !== 'string') return { host: '', port: '' };
+  const value = listenValue.trim().toLowerCase();
+  if (!value) return { host: '', port: '' };
+  const match = value.match(/^(?:\[([^\]]*)\]|([^:\]]*))(?::(\d+))?$/);
+  if (!match) return { host: '', port: '' };
+  return { host: canonicalIp((match[1] ?? match[2] ?? '').trim()), port: match[3] ?? '' };
+}
+
+function isLoopbackHost(host) {
+  if (host === 'localhost') return true;
+  const isLoopbackIpv4 = (addr) => addr.startsWith('127.') && isIpAddress(addr);
+  if (isLoopbackIpv4(host)) return true;
+  if (!host.includes(':')) return false;
+  const zoneIndex = host.indexOf('%');
+  if (zoneIndex !== -1) {
+    if (zoneIndex === host.length - 1) return false;
+    host = host.slice(0, zoneIndex);
+  }
+  const lastColon = host.lastIndexOf(':');
+  const tail = host.slice(lastColon + 1);
+  let normalized = host;
+  if (tail.includes('.')) {
+    if (!isLoopbackIpv4(tail)) return false;
+    const octets = tail.split('.').map(Number);
+    const hexTail = `${((octets[0] << 8) | octets[1]).toString(16)}:${((octets[2] << 8) | octets[3]).toString(16)}`;
+    normalized = `${host.slice(0, lastColon + 1)}${hexTail}`;
+  }
+  normalized = canonicalIp(normalized);
+  return normalized === '::1' || /^::ffff:7f[0-9a-f]{2}:[0-9a-f]{1,4}$/.test(normalized);
+}
+
+function isLocalListenTarget(target, listen) {
+  if (!listen || !listen.port) return false;
+  if (!target.host || target.port !== listen.port) return false;
+  if (target.host === listen.host) return true;
+  const listenHost = listen.host;
+  return (
+    isLoopbackHost(target.host) &&
+    (!listenHost || listenHost === '0.0.0.0' || listenHost === '::' || isLoopbackHost(listenHost))
+  );
+}
+
+function isCommonDns(dns, listen) {
+  const v = String(dns ?? '').trim().toLowerCase();
+  if (!v) return false;
   if (v === 'system' || v.startsWith('system://') || v.startsWith('dhcp://') || v.startsWith('rcode://')) {
     return true;
   }
-  const host = dnsHost(v);
-  return PUBLIC_DNS_IPS.has(host) || PUBLIC_DNS_KEYWORDS.some((kw) => host.includes(kw));
+  const target = parseDnsAddress(v);
+  if (isLoopbackHost(target.host) || isLocalListenTarget(target, listen)) return true;
+  return (
+    target.host.length > 0 &&
+    (PUBLIC_DNS_IPS.has(target.host) || PUBLIC_DNS_KEYWORDS.some((kw) => target.host.includes(kw)))
+  );
 }
 
 function stripDnsSuffix(dns) {
@@ -233,32 +367,13 @@ function stripDnsSuffix(dns) {
   const hash = s.indexOf('#');
   if (hash < 0) return s.trim();
   const prefix = s.slice(0, hash).trim();
+  if (!prefix) return '';
   const suffix = s.slice(hash + 1).trim().toLowerCase();
   return suffix.includes('direct') || suffix.includes('直连') ? `${prefix}#DIRECT` : prefix;
 }
 
-function createListenMatcher(listen) {
-  const match = stringValue(listen).trim().toLowerCase().match(LISTEN_RE);
-  if (!match) return () => false;
-  const listenHost = match[1] || match[2] || '';
-  const listenPort = match[3];
-  const isLoopback = (h) => h === '127.0.0.1' || h === '::1' || h === 'localhost';
-  const anyHost = listenHost === '' || listenHost === '0.0.0.0' || listenHost === '::' || isLoopback(listenHost);
-  return (dns) => {
-    const raw = String(dns).trim().toLowerCase().split('#')[0].trim();
-    const server = raw.match(DNS_SERVER_RE);
-    if (!server) return false;
-    const port = server[3] || '53';
-    if (port !== listenPort) return false;
-    const host = server[1] || server[2] || '';
-    return host === listenHost || (isLoopback(host) && anyHost);
-  };
-}
-
 function policyValues(value) {
-  if (value == null) return [];
-  if (Array.isArray(value)) return value.filter((item) => item != null).map(String);
-  return [String(value)];
+  return toNonEmptyList(value);
 }
 
 function cleanPolicyValue(value, isListen) {
@@ -382,14 +497,15 @@ function createNodeDomainSet(proxies, hosts) {
 function deriveNodeDns(dns, hosts, proxies) {
   const dnsMap = mapValue(dns) || {};
   const hostsMap = mapValue(hosts) || mapValue(dnsMap.hosts) || {};
-  const isListen = createListenMatcher(dnsMap.listen);
+  const listen = parseListenValue(dnsMap.listen);
+  const isListen = (server) => isLocalListenTarget(parseDnsAddress(server), listen);
   const domains = createNodeDomainSet(proxies, hostsMap);
 
   const privateDns = [];
   const seenDns = new Set();
-  for (const raw of [...(listValue(dnsMap.nameserver) || []), ...(listValue(dnsMap['proxy-server-nameserver']) || [])]) {
+  for (const raw of [...toNonEmptyList(dnsMap.nameserver), ...toNonEmptyList(dnsMap['proxy-server-nameserver'])]) {
     const server = stripDnsSuffix(raw);
-    if (!server || seenDns.has(server) || isPublicDns(server) || isListen(server)) continue;
+    if (!server || seenDns.has(server) || isCommonDns(server, listen)) continue;
     seenDns.add(server);
     privateDns.push(server);
   }
@@ -465,8 +581,8 @@ function deriveNodeDns(dns, hosts, proxies) {
     policy[key] = assigned.get(key);
   }
 
-  const fakeIpFilter = (listValue(dnsMap['fake-ip-filter']) || []).filter(
-    (p) => typeof p === 'string' && !/^(?:rule-set|geosite):/i.test(p.trim()) && domains.matches(p),
+  const fakeIpFilter = toNonEmptyList(dnsMap['fake-ip-filter']).filter(
+    (p) => !/^(?:rule-set|geosite):/i.test(p) && domains.matches(p),
   );
 
   const outHosts = {};
