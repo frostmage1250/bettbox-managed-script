@@ -684,7 +684,6 @@ const baseRuleProviders = {
   },
   fakeip_filter: geosite('fakeip-filter'),
   connectcheck: geosite('connectivity-check'),
-  douyin: geosite('douyin'),
   'mcdn-block': {
     ...ruleProviderCommonDomain,
     url: 'https://raw.githubusercontent.com/frostmage1250/proxy-rules-converter/refs/heads/main/dist/mihomo/mcdn-block.mrs',
@@ -1421,8 +1420,6 @@ function buildFunctionalGroups(filteredProxies, generatedRegionGroups, smartGrou
   return { orderedGroups, functionalRules, functionalIpRules, priorityRules, dnsPolicies, finalRuleProviders };
 }
 
-const douyinDNS = ['180.184.1.1#DIRECT', '180.184.2.2#DIRECT'];
-
 const snifferConfig = {
   enable: true,
   'force-dns-mapping': true,
@@ -1477,9 +1474,8 @@ function buildDnsAndHostsConfig(config, dnsPolicies) {
   const nodeDns = config['x-node-dns'] || deriveNodeDnsFallback(config);
   const proxyServerPolicy = nodeDns['proxy-server-nameserver-policy'] || {};
 
-  const nameserverPolicy = { '*': 'system', 'rule-set:private': 'system', 'rule-set:douyin': undefined };
+  const nameserverPolicy = { '*': 'system', 'rule-set:private': 'system' };
   for (const [provider, servers] of dnsPolicies) nameserverPolicy[`rule-set:${provider}`] ??= servers;
-  nameserverPolicy['rule-set:douyin'] ??= douyinDNS;
   nameserverPolicy[`rule-set:${directDnsRuleProviders.join(',')}`] = chinaDNS;
 
   const dns = {
