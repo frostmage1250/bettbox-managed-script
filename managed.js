@@ -502,12 +502,6 @@ const presetHosts = {
 const prefixRules = [
   'RULE-SET,private,DIRECT',
   'RULE-SET,private_ip,DIRECT,no-resolve',
-  // [自定义：放行 B 站相关 MCDN/PCDN 域名走直连，避免 Web 端无非 MCDN 备用源导致无法播放；保留其余平台屏蔽且不影响 Egern]
-  'DOMAIN-SUFFIX,mcdn.bilivideo.com,直连',
-  'DOMAIN-SUFFIX,mcdn.bilivideo.cn,直连',
-  'DOMAIN-SUFFIX,mountaintoys.cn,直连', // 同时覆盖 edge.mountaintoys.cn
-  'DOMAIN-SUFFIX,szbdyd.com,直连',
-  'DOMAIN-SUFFIX,h2.smtcdns.net,直连',
   'RULE-SET,mcdn-block,REJECT',
 ];
 
@@ -703,8 +697,8 @@ const baseRuleProviders = {
   connectcheck: geosite('connectivity-check'),
   'mcdn-block': {
     ...ruleProviderCommonDomain,
-    url: 'https://raw.githubusercontent.com/frostmage1250/proxy-rules-converter/refs/heads/main/dist/mihomo/mcdn-block.mrs',
-    path: './ruleset/mcdn-block.mrs',
+    url: 'https://raw.githubusercontent.com/frostmage1250/proxy-rules-converter/refs/heads/main/dist/mihomo/mcdn-block-no-bili.mrs',
+    path: './ruleset/mcdn-block-no-bili.mrs',
   },
 };
 
