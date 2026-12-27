@@ -515,7 +515,7 @@ const directRules = [
   'RULE-SET,synology,直连',
   // 'RULE-SET,google_cn,直连',
 ];
-const cnIpRules = ['GEOIP,CN,直连', 'RULE-SET,private_ip,DIRECT'];
+const cnIpRules = ['RULE-SET,cn_ip,直连', 'RULE-SET,private_ip,DIRECT'];
 
 const excludeFilter =
   /群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b|\d+(?:\.\d+)?\s*[KMGTP]i?B\s*[|\/]/iu;
@@ -688,6 +688,7 @@ const baseRuleProviders = {
   ...(directRules.some((r) => r.includes(',google_cn,')) && { google_cn: geosite('google@cn') }),
   microsoft_cn: geosite('microsoft@cn'),
   'geolocation-cn': geosite('geolocation-cn'),
+  cn_ip: geoip('cn'),
   'proxy-gfw': {
     ...ruleProviderCommonDomain,
     url: 'https://raw.githubusercontent.com/frostmage1250/proxy-rules-converter/refs/heads/main/dist/mihomo/proxy-gfw.mrs',
@@ -695,6 +696,7 @@ const baseRuleProviders = {
   },
   fakeip_filter: geosite('fakeip-filter'),
   connectcheck: geosite('connectivity-check'),
+  'tld-cn': geosite('tld-cn'),
   'mcdn-block': {
     ...ruleProviderCommonDomain,
     url: 'https://raw.githubusercontent.com/frostmage1250/proxy-rules-converter/refs/heads/main/dist/mihomo/mcdn-block-no-bili.mrs',
@@ -1487,7 +1489,7 @@ function buildDnsAndHostsConfig(config, dnsPolicies) {
 
   const nameserverPolicy = { '*': 'system', 'rule-set:private': 'system' }; // [来源标记：移除 douyin 规则与专用 DNS 来自 AIsouler/MyClash b4311ed，非 Bettbox 上游内置脚本]
   for (const [provider, servers] of dnsPolicies) nameserverPolicy[`rule-set:${provider}`] ??= servers;
-  nameserverPolicy[`rule-set:${directDnsRuleProviders.join(',')}`] = 'system'; // [自定义：CN 直连使用 system，非 Bettbox 上游内置脚本]
+  nameserverPolicy[`rule-set:${['tld-cn', ...directDnsRuleProviders].join(',')}`] = 'system'; // [自定义：CN 直连（含 tld-cn 替代 cn）使用 system，非 Bettbox 上游内置脚本]
 
   const dns = {
     enable: true,
@@ -1497,6 +1499,7 @@ function buildDnsAndHostsConfig(config, dnsPolicies) {
     'enhanced-mode': 'fake-ip',
     'fake-ip-filter': [
       '*',
+      'rule-set:tld-cn',
       ...directDnsRuleProviders.map((provider) => `rule-set:${provider}`),
       'rule-set:private',
       'rule-set:fakeip_filter',
