@@ -59,6 +59,8 @@ const DEFAULT_CUSTOM_OPTIONS = {
   Meta: true,
   Netflix: false,
   PikPak: true,
+  Porn: true,
+  EHentai: true,
   Spotify: false,
   Crypto: false,
   AdBlock: false,

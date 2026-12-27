@@ -19,31 +19,6 @@ const Compatible_With_Bettbox = { ruleOptionsEnable: true };
 // ===== 面板内容（远程脚本收不到 App 面板注入的数据，这里手动写入）=====
 // 格式与 App 在内置托管脚本前注入的完全一致。
 // 注意：若把本脚本粘贴进 App 的"托管模式"编辑器，需删掉这一段，否则会与 App 注入的同名常量冲突。
-const bettboxRoutes = [
-  {
-    name: 'Porn',
-    icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/common/Pornhub.svg',
-    direct: false,
-    smartGroup: '智能-新台',
-    preferredProxies: ['智能-新台', '新加坡', '台湾'],
-    sets: [
-      {
-        type: 'geosite',
-        tag: 'porn',
-        url: 'https://raw.githubusercontent.com/frostmage1250/proxy-rules-converter/refs/heads/main/dist/mihomo/porn.mrs',
-        format: 'mrs',
-      },
-    ],
-  },
-  {
-    name: 'EHentai',
-    icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/common/EHentai.svg',
-    direct: false,
-    target: '新加坡',
-    preferredProxies: ['新加坡'],
-    sets: [{ type: 'geosite', tag: 'ehentai' }],
-  },
-];
 const bettboxRegions = ['香港', '日本', '美国', '新加坡', '台湾', '家宽'];
 const bettboxCustomRegions = [{ name: '家宽', regex: '家宽' }];
 const bettboxOrder = [
@@ -459,6 +434,8 @@ const ruleOptionsEnable = {
   'Meta': true,
   'Netflix': false,
   'PikPak': true,
+  'Porn': true,
+  'EHentai': true,
   'Spotify': false,
   'Crypto': false,
   'AdBlock': false,
@@ -764,7 +741,6 @@ const serviceConfigs = [
     name: 'Claude',
     baseOption: selectBaseOption,
     defaultSelected: ['家宽', ...nonHkRegionPriority],
-    preferredProxies: ['家宽'],
     providers: {
       claude: {
         type: 'http',
@@ -784,59 +760,60 @@ const serviceConfigs = [
     ip: 'openai',
     icon: 'Anthropic',
     defaultSelected: ['家宽', ...nonHkRegionPriority],
-    preferredProxies: ['家宽'],
   }),
   createService('YouTube', 'youtube', {
     smartGroup: '智能-日新台',
     defaultSelected: ['智能-日新台', '日本', '新加坡', '台湾'],
-    preferredProxies: ['智能-日新台', '日本', '新加坡', '台湾'],
   }),
   createService('FCM', 'googlefcm', { direct: true, defaultSelected: '直连' }),
-  createService('Google', 'google', {
-    ip: 'google',
-    defaultSelected: ['日本', ...nonHkRegionPriority],
-    preferredProxies: ['日本'],
-  }),
+  createService('Google', 'google', { ip: 'google', defaultSelected: ['日本', ...nonHkRegionPriority] }),
   createService('Telegram', 'telegram', {
     ip: 'telegram',
     smartGroup: '智能-新加坡',
     defaultSelected: ['智能-新加坡', '新加坡'],
-    preferredProxies: ['智能-新加坡', '新加坡'],
   }),
   createService('GitHub', 'github', { defaultSelected: '默认代理' }),
   createService('Microsoft', 'microsoft', { ip: 'microsoft', direct: true, defaultSelected: '默认代理' }),
   createService('AppleTV', 'apple-tvplus', {
     smartGroup: '智能-香港',
     defaultSelected: ['智能-香港', '香港'],
-    preferredProxies: ['智能-香港', '香港'],
   }),
   createService('ApplePodcasts', 'apple-podcasts', { defaultSelected: '默认代理' }),
   createService('Apple', 'apple', { ip: 'apple', direct: true, defaultSelected: '默认代理' }),
   createService('Steam', 'steam', { ip: 'steam', direct: true, defaultSelected: '默认代理' }),
-  createService('TikTok', 'tiktok', {
-    ip: 'tiktok',
-    defaultSelected: '美国',
-    preferredProxies: ['美国'],
-  }),
+  createService('TikTok', 'tiktok', { ip: 'tiktok', defaultSelected: '美国' }),
   createService('Twitter', 'twitter', {
     ip: 'twitter',
     smartGroup: '智能-日本',
     defaultSelected: ['智能-日本', '日本'],
-    preferredProxies: ['智能-日本', '日本'],
   }),
   createService('Meta', 'meta', {
     ip: 'facebook',
     smartGroup: '智能-日本',
     defaultSelected: ['智能-日本', '日本'],
-    preferredProxies: ['智能-日本', '日本'],
   }),
   createService('Netflix', 'netflix', { ip: 'netflix' }),
   createService('PikPak', 'pikpak', {
-    direct: true,
     smartGroup: '智能-新加坡',
     defaultSelected: ['智能-新加坡', '新加坡'],
-    preferredProxies: ['智能-新加坡', '新加坡'],
   }),
+  {
+    name: 'Porn',
+    baseOption: selectBaseOption,
+    smartGroup: '智能-新台',
+    defaultSelected: ['智能-新台', '新加坡', '台湾'],
+    providers: {
+      porn: {
+        ...ruleProviderCommonDomain,
+        url: 'https://raw.githubusercontent.com/frostmage1250/proxy-rules-converter/refs/heads/main/dist/mihomo/porn.mrs',
+        path: './ruleset/porn.mrs',
+      },
+    },
+    icon: `${iconBaseUrl}common/Pornhub.svg`,
+    rules: ['RULE-SET,porn,Porn'],
+    dns: [['porn', policyDNS('Porn')]],
+  },
+  createService('EHentai', 'ehentai', { defaultSelected: '新加坡' }),
   createService('Spotify', 'spotify', { ip: 'spotify', direct: true }),
   createService('Crypto', 'cryptocurrency', {
     file: 'category-cryptocurrency',
@@ -1121,23 +1098,6 @@ function buildSmartGroups(filteredProxies) {
 }
 
 /**
- * 将首选策略组提升到列表前部（保持去重与原有其余顺序）
- */
-function promoteProxies(proxies, preferred) {
-  if (!Array.isArray(preferred) || !preferred.length) return proxies;
-  const available = new Set(proxies);
-  const head = [];
-  const headSet = new Set();
-  for (const name of preferred) {
-    if (available.has(name) && !headSet.has(name)) {
-      head.push(name);
-      headSet.add(name);
-    }
-  }
-  return head.length ? [...head, ...proxies.filter((name) => !headSet.has(name))] : proxies;
-}
-
-/**
  * 构建用户自定义分流策略组与规则集
  */
 function buildCustomServices(reservedNames) {
@@ -1186,18 +1146,12 @@ function buildCustomServices(reservedNames) {
 
     reservedNames.add(route.name);
     const reject = route.target === 'REJECT';
-    const preferredProxies = Array.isArray(route.preferredProxies) ? route.preferredProxies : undefined;
-    const defaultSelected = !reject
-      ? preferredProxies || (typeof route.target === 'string' ? route.target : undefined)
-      : undefined;
     services.push({
       name: route.name,
       baseOption: selectBaseOption,
-      direct: route.direct ?? true,
+      direct: true,
       reject,
-      ...(defaultSelected !== undefined && { defaultSelected }),
-      ...(typeof route.smartGroup === 'string' && { smartGroup: route.smartGroup }),
-      ...(preferredProxies && { preferredProxies }),
+      ...(!reject && typeof route.target === 'string' && { defaultSelected: route.target }),
       ...(typeof route.icon === 'string' && route.icon && { icon: route.icon }),
       providers,
       rules,
@@ -1396,13 +1350,8 @@ function buildFunctionalGroups(filteredProxies, generatedRegionGroups, smartGrou
         : svc.direct
           ? [...serviceProxies, '直连']
           : serviceProxies;
-    if (!svc.includeAll && !svc.reject) {
-      if (svc.smartGroup && smartGroupNames.has(svc.smartGroup)) {
-        proxies = [svc.smartGroup, ...proxies];
-      }
-      if (svc.preferredProxies?.length) {
-        proxies = promoteProxies(proxies, svc.preferredProxies);
-      }
+    if (!svc.includeAll && !svc.reject && svc.smartGroup && smartGroupNames.has(svc.smartGroup)) {
+      proxies = [svc.smartGroup, ...proxies];
     }
     const selected = [svc.defaultSelected ?? []].flat().find((name) => proxies.includes(name));
     return {
@@ -1414,13 +1363,12 @@ function buildFunctionalGroups(filteredProxies, generatedRegionGroups, smartGrou
     };
   });
 
-  const defaultProxyList = promoteProxies([...groupNamesOfSelect, ...baseGroupNames], ['日本']);
   const orderedGroups = [
     {
       ...selectBaseOption,
       name: '默认代理',
-      proxies: defaultProxyList,
-      ...(defaultProxyList.includes('日本') && { 'default-selected': '日本' }),
+      proxies: [...groupNamesOfSelect, ...baseGroupNames],
+      ...(groupNamesOfSelect.includes('日本') && { 'default-selected': '日本' }),
       icon: `${iconBaseUrl}common/Proxy.svg`,
     },
     ...sortByGroupOrder([
