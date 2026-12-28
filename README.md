@@ -40,13 +40,13 @@ GitHub Actions 每 3 小时运行一次 [`scripts/sync.sh`](scripts/sync.sh)，�
 | 日期 | 改动内容 | 来源（AIsouler/MyClash） | 本仓库提交 | 涉及文件 |
 | --- | --- | --- | --- | --- |
 | 2026-12-24 | `urlTestBaseOption.tolerance` 从 `50` 调整为 `30` | `1fcac0a` | `3a87173` | `managed.js` |
-| 2026-12-24 | 私有 DNS 兜底增强：拆分公共 DNS IP/关键字、严格 IPv4/IPv6 校验、全段回环地址（`127.0.0.0/8`、`::1`、`::ffff:127.0.0.0/104`、`localhost`）过滤与 `isCommonDns`、`#` 空前缀防护 | `3559d6a` / `15cc30b` / `18e2950` / `8194122` | `3a87173` | `managed.js`、`scripts/generate-mihomo.mjs` |
+| 2026-12-24 | 私有 DNS 兜底增强：拆分公共 DNS IP/关键字、严格 IPv4/IPv6 校验、全段回环地址（`127.0.0.0/8`、`::1`、`::ffff:127.0.0.0/104`、`localhost`）过滤与 `isCommonDns`、`#` 空前缀防护 | `3559d6a` / `15cc30b` / `18e2950` / `8194122` | `3a87173` | `managed.js`（`scripts/generate-mihomo.mjs` 直接复用） |
 | 2026-12-24 | 移除 `douyin` 规则集与 `douyinDNS` 专用 DNS 策略 | `b4311ed` | `5770ce5` | `managed.js` |
 | 2026-12-24 | `chinaDNS` 改为明文 UDP（`223.5.5.5`、`119.29.29.29`）；CN 直连 DNS（`nameserver-policy` 直连集与 `direct-nameserver`）改为 `system` | AIsouler/MyClash（`chinaDns`）+ 自定义 | 见本项对应提交 | `managed.js` |
 
-## 本地生成标准 Mihomo YAML（`proxy-providers` 版）
+## 本地生成 FlClash（v0.9.6+ / Concord）标准 YAML（`proxy-providers` 版）
 
-彻底弃用 Sub-Store，直接在本机用单脚本生成标准的 Mihomo YAML，既可在 iOS Clash / Bettbox 中**独立更新各个机场并查看剩余流量**，又能自动合并各机场的**私有 DNS（`proxy-server-nameserver-policy`、`fake-ip-filter`）与 `hosts`**。
+彻底弃用 Sub-Store，直接在本机用单脚本生成面向 **FlClash（v0.9.6+ / Concord 内核）** 的标准 YAML：支持**独立更新各个机场并查看剩余流量**、自动合并各机场的**私有 DNS（`proxy-server-nameserver-policy`、`fake-ip-filter`）与 `hosts`**，并将吹雪移联优选组转为 Concord 原生 `type: smart` 智能组。
 
 ### 1. 准备机场清单（仅保存在本机，绝不入库）
 
@@ -66,7 +66,7 @@ GitHub Actions 每 3 小时运行一次 [`scripts/sync.sh`](scripts/sync.sh)，�
 ]
 ```
 
-> 可选字段：`interval`（更新间隔秒数，默认 `43200`）、`prefix`（节点名前缀，默认 `"[机场名] "`）、`excludeFilter`（信息节点过滤正则）、`proxy`（拉取该订阅使用的策略组）、`enabled`（设为 `false` 临时禁用）。
+> 可选字段：`interval`（更新间隔秒数，默认 `43200`）、`prefix`（节点名前缀，默认 `"[机场名] - "`）、`excludeFilter`（信息节点过滤正则，默认按 `managed.js` 动态生成）、`proxy`（拉取该订阅使用的策略组，默认 `DIRECT` 以避免配合 `empty-fallback: REJECT` 首次加载死锁）、`enabled`（设为 `false` 临时禁用）。
 
 ### 2. 运行生成
 
@@ -75,9 +75,11 @@ GitHub Actions 每 3 小时运行一次 [`scripts/sync.sh`](scripts/sync.sh)，�
 ```
 
 脚本会自动完成：
-1. 并发拉取各机场原订阅，提取私有 DNS 与 `hosts` 写入 `x-node-dns`（不写死节点）；
-2. 拉取仓库最新 `managed.js`（加 `--local` 可直接使用本地版本）；
-3. 输出标准配置到 `C:\Users\<你的用户名>\.config\mihomo\mihomo.yaml`，直接导入 iOS Clash / Bettbox 即可。
+1. 拉取仓库最新 `managed.js`（加 `--local` 可直接使用本地版本）并复用其配置与私有 DNS 提取逻辑；
+2. 并发拉取各机场原订阅，按机场隔离合并私有 DNS 与 `hosts` 写入 `x-node-dns`（不写死节点）；
+3. 输出适配 FlClash（Concord）的标准配置到 `C:\Users\<你的用户名>\.config\mihomo\mihomo.yaml`（`智能-*` 转为原生 `type: smart`、保留 `default-selected`、测速地址统一为 HTTPS、清理 `MATCH` 后死规则）。
+
+> 提示：在 FlClash 中请保持「追加系统 DNS（`appendSystemDns`）」与「DNS 覆写」关闭，以免破坏脚本内置的分流 DNS 策略。
 
 常用参数：
 - `.\generate.cmd --local`：直接使用本地 `managed.js`
