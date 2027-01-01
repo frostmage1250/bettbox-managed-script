@@ -39,18 +39,6 @@ const bettboxRuleDeps = [
 // 纯吹雪移联智能优选组定义（当合并配置含「吹雪」前缀时仅匹配吹雪节点，单吹雪订阅自动降级按线路正则匹配）
 const smartGroupDefinitions = [
   {
-    name: '智能-日新台',
-    providerRegex: /吹雪/i,
-    regex: /(?:日本|新加坡|台湾)•移联/i,
-    icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/common/Auto.svg',
-  },
-  {
-    name: '智能-新台',
-    providerRegex: /吹雪/i,
-    regex: /(?:新加坡|台湾)•移联/i,
-    icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/common/Auto.svg',
-  },
-  {
     name: '智能-日本',
     providerRegex: /吹雪/i,
     regex: /日本•移联/i,
@@ -67,6 +55,12 @@ const smartGroupDefinitions = [
     providerRegex: /吹雪/i,
     regex: /香港•移联/i,
     icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/flag/Hong_Kong.svg',
+  },
+  {
+    name: '智能-台湾',
+    providerRegex: /吹雪/i,
+    regex: /台湾•移联/i,
+    icon: 'https://cdn.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/flag/China_Taiwan.svg',
   },
 ];
 // ===== 面板内容结束 =====
@@ -762,15 +756,15 @@ const serviceConfigs = [
     defaultSelected: ['家宽', ...nonHkRegionPriority],
   }),
   createService('YouTube', 'youtube', {
-    smartGroup: '智能-日新台',
-    defaultSelected: ['智能-日新台', '日本', '新加坡', '台湾'],
+    smartGroup: ['智能-日本', '智能-新加坡', '智能-台湾'],
+    defaultSelected: ['智能-日本', '智能-新加坡', '智能-台湾', '日本', '新加坡', '台湾'],
   }),
   createService('FCM', 'googlefcm', { direct: true, defaultSelected: '直连' }),
   createService('Google', 'google', { ip: 'google', defaultSelected: ['日本', ...nonHkRegionPriority] }),
   createService('Telegram', 'telegram', {
     ip: 'telegram',
-    smartGroup: '智能-新加坡',
-    defaultSelected: ['智能-新加坡', '新加坡'],
+    smartGroup: ['智能-日本', '智能-新加坡'],
+    defaultSelected: ['智能-日本', '智能-新加坡', '新加坡'],
   }),
   createService('GitHub', 'github', { defaultSelected: '默认代理' }),
   createService('Microsoft', 'microsoft', { ip: 'microsoft', direct: true, defaultSelected: '默认代理' }),
@@ -800,8 +794,8 @@ const serviceConfigs = [
   {
     name: 'Porn',
     baseOption: selectBaseOption,
-    smartGroup: '智能-新台',
-    defaultSelected: ['智能-新台', '新加坡', '台湾'],
+    smartGroup: ['智能-新加坡', '智能-台湾'],
+    defaultSelected: ['智能-新加坡', '智能-台湾', '新加坡', '台湾'],
     providers: {
       porn: {
         ...ruleProviderCommonDomain,
@@ -1350,8 +1344,11 @@ function buildFunctionalGroups(filteredProxies, generatedRegionGroups, smartGrou
         : svc.direct
           ? [...serviceProxies, '直连']
           : serviceProxies;
-    if (!svc.includeAll && !svc.reject && svc.smartGroup && smartGroupNames.has(svc.smartGroup)) {
-      proxies = [svc.smartGroup, ...proxies];
+    if (!svc.includeAll && !svc.reject && svc.smartGroup) {
+      const matchedSmartGroups = [...new Set([svc.smartGroup].flat())].filter((name) => smartGroupNames.has(name));
+      if (matchedSmartGroups.length) {
+        proxies = [...matchedSmartGroups, ...proxies];
+      }
     }
     const selected = [svc.defaultSelected ?? []].flat().find((name) => proxies.includes(name));
     return {
