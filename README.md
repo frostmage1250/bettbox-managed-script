@@ -77,7 +77,7 @@ GitHub Actions 每 3 小时运行一次 [`scripts/sync.sh`](scripts/sync.sh)，�
 脚本会自动完成：
 1. 拉取仓库最新 `managed.js`（加 `--local` 可直接使用本地版本）并复用其配置与私有 DNS 提取逻辑；
 2. 并发拉取各机场原订阅，按机场隔离合并私有 DNS 与 `hosts` 写入 `x-node-dns`（不写死节点）；
-3. 输出适配 FlClash（Concord）的标准配置到 `C:\Users\<你的用户名>\.config\mihomo\mihomo.yaml`（`智能-*` 转为原生 `type: smart`、保留 `default-selected`、测速地址统一为 HTTPS、清理 `MATCH` 后死规则）。
+3. 输出适配 FlClash（Concord）的标准配置到 `C:\Users\<你的用户名>\.config\mihomo\mihomo.yaml`（`智能-*` 转为原生 `type: smart`、保留 `default-selected`、测速地址统一为 HTTPS、注入非国内 QUIC 拦截规则、清理 `MATCH` 后死规则）。
 
 > 提示：在 FlClash 中请保持「追加系统 DNS（`appendSystemDns`）」与「DNS 覆写」关闭，以免破坏脚本内置的分流 DNS 策略。
 

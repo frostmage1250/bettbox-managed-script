@@ -13,6 +13,7 @@
  *      - 将吹雪移联智能优选组（智能-*）升级为 Concord 原生 type: smart + use + filter
  *      - 保留 select 组原生的 default-selected（维持候选列表原序）
  *      - 代理测速地址统一为 HTTPS（适配 Concord unified-delay 二次 HEAD 与 smart 探针复用）
+ *      - 注入非国内目标 QUIC（UDP 443）拦截规则，避免不支持 UDP 的节点形成 QUIC 黑洞（保留直连 QUIC）
  *      - 清理 Bettbox 专属字段（path-in-bundle、x-region、x-region-nodes）与 MATCH 后不可达规则
  *   5. 输出标准配置（默认 ~/.config/mihomo/mihomo.yaml）
  */
@@ -619,6 +620,7 @@ ${code}
   excludeFilter: typeof excludeFilter !== 'undefined' ? excludeFilter : null,
   ruleOptionsEnable: typeof ruleOptionsEnable !== 'undefined' ? ruleOptionsEnable : {},
   directProxies: typeof directProxies !== 'undefined' ? directProxies : [],
+  prefixRules: typeof prefixRules !== 'undefined' ? prefixRules : [],
   proxyTestUrl: typeof proxyTestUrl !== 'undefined' ? proxyTestUrl : 'http://www.google.com/blank.html',
 };
 `;
@@ -766,6 +768,7 @@ function postProcessConfig({ generated, airports, managed, smartPlans }) {
     excludeFilter,
     ruleOptionsEnable,
     directProxies,
+    prefixRules,
     proxyTestUrl,
   } = managed;
 
@@ -910,7 +913,42 @@ function postProcessConfig({ generated, airports, managed, smartPlans }) {
   // 4. 裁剪 MATCH 之后永不可达的规则（如上游遗留的 NETWORK,UDP,REJECT），避免 Concord 记录 rule_unreachable
   const rawRules = Array.isArray(generated.rules) ? generated.rules : [];
   const matchIdx = rawRules.findIndex((r) => typeof r === 'string' && /^MATCH\s*,/i.test(r.trim()));
-  const cleanRules = matchIdx >= 0 ? rawRules.slice(0, matchIdx + 1) : rawRules;
+  const cleanRules = matchIdx >= 0 ? rawRules.slice(0, matchIdx + 1) : [...rawRules];
+
+  // 5. 为 FlClash（Concord）注入屏蔽非国内目标 QUIC（UDP 443）规则，保留国内直连 QUIC，避免不支持 UDP 的节点形成 QUIC 黑洞
+  const hasQuicBlockRule = cleanRules.some(
+    (r) => typeof r === 'string' && /NETWORK\s*,\s*UDP/i.test(r) && /DST-PORT\s*,\s*443\b/i.test(r),
+  );
+  if (!hasQuicBlockRule) {
+    const directQuicExcludes = [
+      ...['geolocation-cn', 'tld-cn']
+        .filter((name) => name in cleanRuleProviders)
+        .map((name) => `(RULE-SET,${name})`),
+      ...('cn_ip' in cleanRuleProviders ? ['(RULE-SET,cn_ip,no-resolve)'] : []),
+    ];
+    const blockForeignQuicRule =
+      directQuicExcludes.length > 1
+        ? `AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,(${directQuicExcludes.join(',')}))))),REJECT`
+        : directQuicExcludes.length === 1
+          ? `AND,((NETWORK,UDP),(DST-PORT,443),(NOT,(${directQuicExcludes[0]}))),REJECT`
+          : 'AND,((NETWORK,UDP),(DST-PORT,443)),REJECT';
+    let insertIdx = 0;
+    if (
+      Array.isArray(prefixRules) &&
+      prefixRules.length > 0 &&
+      prefixRules.every((rule, idx) => cleanRules[idx] === rule)
+    ) {
+      insertIdx = prefixRules.length;
+    } else {
+      while (
+        insertIdx < cleanRules.length &&
+        /^RULE-SET,(?:private|private_ip|mcdn-block),/i.test(cleanRules[insertIdx])
+      ) {
+        insertIdx++;
+      }
+    }
+    cleanRules.splice(insertIdx, 0, blockForeignQuicRule);
+  }
 
   return {
     ...TOP_LEVEL_SETTINGS,
